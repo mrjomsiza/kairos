@@ -2,7 +2,6 @@ node_modules/
 .env
 .env.*
 *.zip
-*.txt
 build/
 dist/
 .firebase/

@@ -1,0 +1,76 @@
+/* PaymentCallBack.css */
+
+.payment-callback {
+    padding-bottom: 40px;
+  }
+  
+  .payment-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .payment-card {
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .payment-state {
+    margin-top: 14px;
+  }
+  
+  .payment-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+    margin-bottom: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(10px);
+  }
+  
+  .success-badge {
+    border-color: rgba(34, 197, 94, 0.35);
+  }
+  
+  .fail-badge {
+    border-color: rgba(239, 68, 68, 0.35);
+  }
+  
+  .payment-title {
+    font-size: 22px;
+    font-weight: 800;
+    margin: 6px 0 6px;
+  }
+  
+  .payment-text {
+    color: rgba(255, 255, 255, 0.78);
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+  
+  .payment-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  
+  .payment-actions .primary-btn,
+  .payment-actions .secondary-btn {
+    min-width: 160px;
+  }
+  
+  .payment-meta {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+  }
+  
+  .payment-footnote {
+    margin-top: 14px;
+  }
+  

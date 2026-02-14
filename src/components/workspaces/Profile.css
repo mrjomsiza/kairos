@@ -1,0 +1,540 @@
+/* ===========================
+   PROFILE PAGE OVERLAY
+   =========================== */
+
+   .profile-page-section {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(18px);
+  }
+  
+  /* ===========================
+     GLASS CONTAINER
+     =========================== */
+  
+  .profile-glass {
+    width: 100%;
+    max-width: 1500px;
+    height: 85vh;
+    display: flex;
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+  }
+  
+  /* ===========================
+     SIDEBAR (DESKTOP)
+     =========================== */
+  
+  .profile-sidebar {
+    width: 280px;
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    border-right: 1px solid rgba(255, 255, 255, 0.3);
+  }
+  
+  .profile-avatar {
+    text-align: center;
+  }
+  
+  
+  .profile-avatar img {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+  }
+  
+  .profile-avatar h3 {
+    margin: 10px 0 0;
+  }
+  
+  .profile-avatar .email {
+    font-size: 15px;
+    font-weight: bold;
+    padding: 10px;
+    opacity: 0.7;
+    background: linear-gradient(110deg, #ff4fd8 0%, #7c5cff 45%, #29b6ff 100%);
+  }
+  
+  .profile-menu button {
+    all: unset;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 15px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    border: 1px solid rgba(255, 255, 255, 0.50);
+    background: transparent;
+    color: rgb(255, 255, 255);
+    gap: 5px;
+  }
+  
+  .profile-menu button:hover {
+    background: rgba(255, 255, 255, 0.25);
+    gap: 5px;
+  }
+  
+  .profile-menu button.active {
+    border: 1px solid rgba(255, 255, 255, 0.50);
+    background: rgba(255, 255, 255, 0.50);
+    color: black;
+    font-weight: 600;
+    gap: 5px;
+  }
+
+  .profile-menu {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 20px;
+  }
+  
+  /* ===========================
+     CONTENT
+     =========================== */
+  
+  .profile-content {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+    position: relative;
+  }
+  
+  .close-profile {
+    position: absolute;
+    top: 25px;
+    right: 25px;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  
+  /* ===========================
+     MOBILE NAV TABS
+     =========================== */
+  
+  @media (min-width: 768px) {
+    .mobile-close-profile {
+      display: none;
+    }
+  }
+
+  .profile-mobile-tabs {
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    .close-profile {
+      display: none;
+    }
+  }
+  
+  /* ===========================
+     VIEW CONTENT
+     =========================== */
+  
+  .profile-view {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  
+  .profile-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  
+  .profile-field input {
+    padding: 12px 14px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.50);
+    background: rgba(255, 255, 255, 0);
+    color: white;
+  }
+  
+  .profile-field input::placeholder {
+    color: white;
+  }
+  
+  .profile-bio-input {
+    padding: 12px 14px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.50);
+    background: rgba(255, 255, 255, 0);
+    color: white;
+    min-height: 96px; /* ~4 lines */
+    max-height: 120px;
+    line-height: 1.4;
+    resize: none;          /* ❌ no resizing */
+    overflow: hidden;      /* ❌ no scrollbar */
+  }
+  
+  .profile-bio-input::placeholder {
+    color: white;
+  }
+
+  .save-profile:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+  
+  .subscription-card {
+    padding: 25px;
+    border-radius: 25px;
+    background: rgba(255, 255, 255, 0.35);
+  }
+  
+  .save-profile {
+    padding: 12px;
+    border-radius: 22px;
+    background: black;
+    color: white;
+    border: none;
+    cursor: pointer;
+  }
+  
+  .danger-btn {
+    padding: 12px;
+    border-radius: 22px;
+    background: #ff4d4d;
+    color: white;
+    border: none;
+    cursor: pointer;
+  }
+  
+  .danger-outline-btn {
+    padding: 12px;
+    border-radius: 22px;
+    border: 1px solid #ff4d4d;
+    background: #ff4d4d;
+    color: white;
+    cursor: pointer;
+  }
+  
+  /* ===========================
+     MOBILE STYLES
+     =========================== */
+  
+  @media (max-width: 768px) {
+    .profile-glass {
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .mobile-close-profile {
+      position: absolute;
+      top: 25px;
+      right: 25px;
+      font-size: 20px;
+      cursor: pointer;
+    }
+  
+    .profile-sidebar {
+      width: 100%;
+      flex-direction: row;
+      justify-content: space-between;
+      border-right: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+    }
+  
+    .profile-menu {
+      display: none;
+    }
+  
+    .profile-mobile-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+      padding: 6px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.0);
+    }
+  
+    .profile-mobile-tabs button {
+      all: unset;
+      flex: 1;
+      text-align: center;
+      padding: 10px;
+      border-radius: 14px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.50);
+      background: transparent;
+      color: rgb(255, 255, 255);
+      gap: 5px;
+    }
+  
+    .profile-mobile-tabs button.active {
+      border: 1px solid rgba(255, 255, 255, 0.50);
+      background: rgba(255, 255, 255, 0.50);
+      color: black;
+      font-weight: 600;
+      gap: 5px;
+    }
+  }
+  
+  /* ============================
+   PROFILE AVATAR UPLOADER
+   ============================ */
+
+.profile-avatar-uploader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Avatar container */
+.avatar-wrap {
+  position: relative;
+  width: 120px;
+  height: 120px;
+}
+
+/* Avatar image */
+.avatar-img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.6);
+
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  box-shadow:
+    0 8px 25px rgba(0, 0, 0, 0.25),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.avatar-img:hover {
+  transform: scale(1.03);
+  box-shadow:
+    0 12px 35px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+/* Edit icon button */
+.avatar-edit-btn {
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+  color: #000;
+
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.avatar-edit-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+/* Save button */
+.avatar-save-btn {
+  padding: 10px 24px;
+  border-radius: 999px;
+  border: none;
+
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  color: #000;
+  background: rgba(255, 255, 255, 0.9);
+
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.25);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.avatar-save-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+}
+
+.avatar-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+
+
+/* Settings Styling */
+.settings-group {
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-title {
+  margin: 0 0 6px 0;
+  color: #ffffff;
+}
+
+.settings-subtitle {
+  margin: 10px 0 0 0;
+  opacity: 0.75;
+}
+
+.settings-input,
+.settings-select {
+  border-radius: 14px;
+  border: 1px solid rgb(255, 255, 255);
+  padding: 10px 12px;
+  outline: none;
+  background: rgba(255, 255, 255, 0);
+  color: white;
+}
+
+.settings-msg {
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.toggle-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0);
+  border: 1px solid rgb(255, 255, 255);
+}
+
+
+
+
+
+/* Security Section CSS */
+.security-card {
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.security-card h3 {
+  margin: 0;
+}
+
+.security-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0);
+  border: 1px solid rgb(255, 255, 255);
+}
+
+.security-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.security-form input {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0);
+  border: 1px solid rgba(255, 255, 255, 0.983);
+  outline: none;
+  color: white ;
+}
+
+.security-form input::placeholder {
+  color: white;
+}
+
+.security-alert {
+  padding: 12px 14px;
+  border-radius: 16px;
+  font-size: 14px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.18);
+}
+
+.security-alert.success {
+  border-color: rgba(0, 180, 120, 0.35);
+}
+
+.security-alert.error {
+  border-color: rgba(255, 77, 77, 0.45);
+}
+
+
+/* Policies Buttons Styling */
+.legal-links {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.legal-link-btn {
+  border: none;
+  cursor: pointer;
+  padding: 10px 14px;
+  border-radius: 999px;
+
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.legal-link-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+  opacity: 0.95;
+}

@@ -1,0 +1,93 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /******************************
+     * CLIENT PROJECT (Existing)
+     ******************************/
+    match /WebMessages/{messageId} {
+      allow read, write: if true;
+    }
+
+    /******************************
+     * USER PROFILES
+     ******************************/
+    match /users/{uid} {
+      allow read, write: if request.auth != null
+                         && request.auth.uid == uid;
+      
+      match /settings/{docId} {
+        allow read, write: if request.auth != null
+
+                           && request.auth.uid == uid;
+      }
+    }
+
+    /******************************
+     * WEBSITE BUILDER
+     ******************************/
+    match /workspaces/{userId} {
+
+      // Workspace access
+      allow read: if request.auth != null
+                  && request.auth.uid == userId;
+
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.userId == request.auth.uid;
+
+      allow update, delete: if request.auth != null
+                            && request.auth.uid == userId
+                            && resource.data.userId == request.auth.uid;
+
+      /******************************
+       * WEBSITES
+       ******************************/
+      match /websites/{websiteId} {
+
+        // Website CRUD
+        allow read, create, update, delete:
+          if request.auth != null
+          && request.auth.uid == userId;
+
+        /******************************
+         * WEBSITE SETTINGS
+         ******************************/
+        match /websiteSettings/{docId} {
+          allow read, write:
+            if request.auth != null
+            && request.auth.uid == userId;
+        }
+
+        /******************************
+         * PAGES
+         ******************************/
+        match /pages/{pageId} {
+          allow read, write:
+            if request.auth != null
+            && request.auth.uid == userId;
+        }
+
+        /******************************
+         * MESSAGES
+         ******************************/
+        match /messages/{messageId} {
+          allow read:
+            if request.auth != null
+            && request.auth.uid == userId;
+          allow write: if true;
+        }
+        
+        /******************************
+         * ASSETS
+         ******************************/
+        match /assets/{assetsId} {
+          allow read, write:
+            if request.auth != null
+            && request.auth.uid == userId;
+        }
+      }
+    }
+  }
+}

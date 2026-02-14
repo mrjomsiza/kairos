@@ -1,0 +1,158 @@
+/* =============================
+   Workspaces.css
+   ============================= */
+
+   * {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  
+  body {
+    margin: 0;
+    background: #e6edf1;
+  }
+  
+  .app {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .phone {
+    width: 360px;
+    height: 720px;
+    background: linear-gradient(#cfd8dc, #eef3f6);
+    border-radius: 36px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.25);
+  }
+  
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px;
+  }
+  
+  .logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+  }
+  
+  .top-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    border: none;
+    background: rgba(255,255,255,0.4);
+    cursor: pointer;
+  }
+  
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+  }
+  
+  .hero {
+    position: relative;
+    height: 300px;
+  }
+  
+  .hero img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  .pin {
+    position: absolute;
+    background: rgba(0,0,0,0.6);
+    color: #b7ff6a;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+  }
+  
+  .pin span {
+    color: white;
+  }
+  
+  .pin-1 { top: 120px; left: 20px; }
+  .pin-2 { top: 160px; right: 20px; }
+  
+  .card {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    background: rgba(255,255,255,0.95);
+    border-top-left-radius: 28px;
+    border-top-right-radius: 28px;
+    padding: 20px;
+  }
+  
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .status {
+    color: #4caf50;
+    font-size: 14px;
+  }
+  
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: #4caf50;
+    border-radius: 50%;
+    margin-left: 6px;
+  }
+  
+  .menu {
+    border: none;
+    background: none;
+    font-size: 20px;
+    cursor: pointer;
+  }
+  
+  .card-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 14px 0;
+    color: #555;
+  }
+  
+  .card-row strong {
+    color: #111;
+  }
+  
+  .cta {
+    margin-top: 20px;
+    width: 100%;
+    background: linear-gradient(90deg, #b7ff6a, #9eea5a);
+    border: none;
+    border-radius: 18px;
+    padding: 16px;
+    font-size: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+  }

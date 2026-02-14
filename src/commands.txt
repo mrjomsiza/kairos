@@ -18,7 +18,7 @@ Run this after each work in any environment:
 **** When I am in Firebase Studio ****
 git status
 git add .
-git commit -m "Commit from Firebase Studio 14.02.2026"
+git commit -m "Commit from Firebase Studio 14.02.2026--"
 git push
 
 **** When I am in Codespaces ****

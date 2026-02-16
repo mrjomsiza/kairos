@@ -119,7 +119,7 @@ const PaymentOutcome = () => {
 
   const showSuccess = planStatus === "success";
   const showFailed = planStatus === "failed";
-
+  
   return (
     <main className="home">
       <section className="checkout payment-callback">

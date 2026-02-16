@@ -21,6 +21,8 @@ import PaymentCallBack from './pages/PaymentCallBack';
 import PaymentOutcome from './pages/PaymentOutcome';
 import BuyCredits from "./pages/BuyCredits";
 import CreditsPurchaseOutcome from './pages/CreditsPurchaseOutcome';
+import UpgradePaymentOutcome from './pages/UpgradePaymentOutcome';
+
 
 const App = () => {
   return (
@@ -61,6 +63,7 @@ const App = () => {
             <Route path="/payment-outcome" element={<PaymentOutcome />} />
             <Route path="/buy-credits" element={<BuyCredits />} />
             <Route path="/credits-purchase-outcome" element={<CreditsPurchaseOutcome />} />
+            <Route path="/upgrade-payment-outcome" element={<UpgradePaymentOutcome />} />
             {/* Protected Route: The workspaces page */}
             <Route
               path="/workspace"

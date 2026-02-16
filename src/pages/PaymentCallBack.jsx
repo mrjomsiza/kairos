@@ -175,6 +175,7 @@ const PaymentCallBack = () => {
               upgradePlanStatus: "failed",
               upgradeLastPaymentReference: data.reference || reference,
             });
+            navigate('/upgrade-payment-outcome', {replace: true});
           } else if (isNewPurchaseFlow) {
             await updateDoc(settingsRef, {
               ...failedBase,
@@ -250,10 +251,34 @@ const PaymentCallBack = () => {
         // for subscription flows we compute renewal based on relevant billing cycle
         const billingCycle = isUpgradeFlow ? upgradeTargetBilling : newPurchaseBilling;
 
+        // ✅ Helper: convert Firestore Timestamp/string/Date -> Date (or null)
+        const toDateSafe = (v) => {
+          if (!v) return null;
+          if (v instanceof Date) return v;
+          if (typeof v === "string") {
+            const d = new Date(v);
+            return isNaN(d.getTime()) ? null : d;
+          }
+          if (typeof v === "object" && typeof v.toDate === "function") return v.toDate(); // Firestore Timestamp
+          return null;
+        };
+
+        // ✅ Helper: add one billing period
+        const addOnePeriod = (baseDate, cycle) => {
+          const d = new Date(baseDate);
+          if (cycle === "annual") d.setFullYear(d.getFullYear() + 1);
+          else d.setMonth(d.getMonth() + 1); // monthly default
+          return d;
+        };
+
+        // ✅ Base renewal date: current plan’s renewalAt (when current plan ends)
+        // If renewalAt is missing or already in the past, fall back to "now".
         const now = new Date();
-        const next = new Date(now);
-        if (billingCycle === "annual") next.setFullYear(next.getFullYear() + 1);
-        else next.setMonth(next.getMonth() + 1);
+        const currentRenewal = toDateSafe(currentSettings?.renewalAt);
+        const baseDate = currentRenewal && currentRenewal > now ? currentRenewal : now;
+
+        // ✅ NEW plan renewal date = (current plan end date) + (new plan billing cycle)
+        const next = addOnePeriod(baseDate, billingCycle); // billingCycle = NEW plan cycle ("monthly"|"annual")
 
         // ✅ 2/3) Upgrade/Downgrade flow
         if (isUpgradeFlow) {
@@ -267,7 +292,8 @@ const PaymentCallBack = () => {
           // always mark upgrade flow success and store reference
           const upgradeSuccess = {
             ...successBase,
-            upgradePlanStatus: "success",
+            upgradePlan: "paid",
+            upgradePlanStatus: "upgraded",
             upgradeLastPaymentReference: data.reference || reference,
             upgradePlanKey: targetPlanKey,
             upgradeBillingCycle: billingCycle,
@@ -285,12 +311,15 @@ const PaymentCallBack = () => {
               // apply new plan immediately
               plan: "paid",
               planKey: targetPlanKey,
-              planStatus: "success",
+              planStatus: "active",
               billingCycle: billingCycle,
+              upgradePlanKey: targetPlanKey,
+              upgradePlanStatus: "upgraded",
             });
 
             // add/increment user credits by the upgraded plan credits
             const addCredits = PLAN_CREDITS[targetPlanKey] ?? 0;
+            console.log(addCredits);
             if (addCredits > 0 && userRef) {
               await updateDoc(userRef, {
                 credits: increment(addCredits),
@@ -312,13 +341,11 @@ const PaymentCallBack = () => {
               scheduledPlanChangeType: "downgrade",
               scheduledPlanKey: targetPlanKey,
               scheduledBillingCycle: billingCycle,
+              scheduledAmoundUsd: Number(meta?.amountUsd || 0),
               scheduledEffectiveAt: Timestamp.fromDate(next),
-
-              // apply new plan immediately
-              plan: "paid",
-              planKey: targetPlanKey,
-              planStatus: "success",
-              billingCycle: billingCycle,
+              upgradePlan: "paid",
+              upgradePlanKey: targetPlanKey,
+              upgradePlanStatus: "downgraded",
             });
 
             console.log(planStatus);
@@ -337,7 +364,7 @@ const PaymentCallBack = () => {
               // apply new plan immediately
               plan: "paid",
               planKey: targetPlanKey,
-              planStatus: "success",
+              planStatus: "active",
               billingCycle: billingCycle,
             });
           }

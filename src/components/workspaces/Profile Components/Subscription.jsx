@@ -598,7 +598,7 @@ const Subscription = () => {
 
           <div className="pricing-grid">
             {plans.map((p) => {
-              const isCurrent = p.key === currentPlanKey; // matches your plan keys: free/startup/business/agency
+              const isCurrent = p.key === currentPlanKey && userSettings?.billingCycle === billing; // matches your plan keys: free/startup/business/agency
               const disableThis = isCurrent; // or: isCurrent && isPlanActive
               let buttonLabel = "";
 

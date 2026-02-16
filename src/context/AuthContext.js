@@ -252,12 +252,7 @@ export const AuthProvider = ({ children }) => {
     // ✅ Don't override navigation on these pages
     const ALLOW_ROUTES = [
       "/buy-credits",
-      "/payment-callback",
-      "/payment-outcome",
-      "/upgrade-checkout",
-      "/checkout",
       "/pricing",
-      "/choose-plan",
       "/credits-purchase-outcome",
     ];
 
@@ -271,7 +266,6 @@ export const AuthProvider = ({ children }) => {
     // ✅ Normal routing (no pending plan)
     const planStatus = latestSettings?.planStatus;
     const planKey = latestSettings?.planKey || "free";
-    const navigation = latestSettings?.navigation;
     
     const upgradePlanStatusLocal = localStorage.getItem("upgrade_pending_plan");
     const upgradePlanStatus = upgradePlanStatusLocal;
@@ -298,10 +292,6 @@ export const AuthProvider = ({ children }) => {
     
     else if (upgradePlanStatusLocal) {
       navigate(`/upgrade-checkout?plan=${encodeURIComponent(upgradePlanStatus)}`, { replace: true });
-    }
-    
-    else if (navigation) {
-      navigate(navigation, { replace: true });
     }
     
     else {

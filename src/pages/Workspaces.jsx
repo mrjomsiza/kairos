@@ -169,7 +169,7 @@ const Workspaces = () => {
 
         <div className="top-right">
           <button
-            className="buy-credits"
+            className="buy-credits-button"
             onClick={() => {
               navigate("/buy-credits", {replace: true})
             }}

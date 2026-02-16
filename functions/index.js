@@ -3,10 +3,11 @@ const admin = require("firebase-admin");
 admin.initializeApp();
 
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { Timestamp, FieldValue } = require("firebase-admin/firestore");
-
 const { onRequest } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
+
+// ✅ Admin Firestore helpers
+const { Timestamp, FieldValue, FieldPath } = require("firebase-admin/firestore");
 
 // ✅ Define secrets (must exist in Firebase secrets store)
 const PAYSTACK_SECRET_KEY = defineSecret("PAYSTACK_SECRET_KEY");
@@ -17,6 +18,23 @@ function cors(res) {
   res.set("Access-Control-Allow-Origin", "*");
   res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.set("Access-Control-Allow-Headers", "Content-Type");
+}
+
+// ================================
+// ✅ USD plan catalog (server truth)
+// ================================
+const USD_PLANS = {
+  free: { monthly: 0, annual: 0 },
+  startup: { monthly: 5, annual: 5 * 10 },
+  business: { monthly: 20, annual: 20 * 10 },
+  agency: { monthly: 50, annual: 50 * 10 },
+};
+
+function getUsdAmountForPlan(planKey, billingCycle) {
+  const key = String(planKey || "free").toLowerCase();
+  const cycle = String(billingCycle || "monthly").toLowerCase();
+  const plan = USD_PLANS[key] || USD_PLANS.free;
+  return cycle === "annual" ? Number(plan.annual) : Number(plan.monthly);
 }
 
 // ---- Simple in-memory cache (reduces FX API calls) ----
@@ -53,7 +71,8 @@ async function fetchFxRate(from, to, fxApiKey) {
 
 function addOneBillingPeriod(date, billingCycle) {
   const d = new Date(date);
-  if (billingCycle === "annual") d.setFullYear(d.getFullYear() + 1);
+  const cycle = String(billingCycle || "monthly").toLowerCase();
+  if (cycle === "annual") d.setFullYear(d.getFullYear() + 1);
   else d.setMonth(d.getMonth() + 1); // default monthly
   return d;
 }
@@ -80,8 +99,9 @@ async function chargeAuthorization({ paystackSecret, email, authorizationCode, a
   return { ok: resp.ok && data?.status === true, data };
 }
 
-
+// ============================================
 // 0) Verify endpoint (unchanged)
+// ============================================
 exports.verifyPaystackPayment = onRequest(
   {
     region: "us-central1",
@@ -130,7 +150,9 @@ exports.verifyPaystackPayment = onRequest(
   }
 );
 
-// 1) FX endpoint (for UI display) (unchanged)
+// ============================================
+// 1) FX endpoint (unchanged)
+// ============================================
 exports.getFxRate = onRequest(
   {
     region: "us-central1",
@@ -156,7 +178,9 @@ exports.getFxRate = onRequest(
   }
 );
 
-// 2) Paystack checkout initializer (UPDATED)
+// ============================================
+// 2) Paystack checkout initializer (as you had)
+// ============================================
 exports.createPaystackCheckout = onRequest(
   {
     region: "us-central1",
@@ -168,9 +192,6 @@ exports.createPaystackCheckout = onRequest(
     if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
     // --- Server-enforced credits pricing (USD) ---
-    // Base: $1 = 5 credits => $0.20/credit
-    // Discounts:
-    // 25+ => 10% off, 50+ => 20%, 100+ => 25%, 250+ => 30%, 500+ => 40%
     const usdForCredits = (creditsQty) => {
       const c = Number(creditsQty);
       if (!Number.isFinite(c) || c <= 0) return 0;
@@ -196,24 +217,15 @@ exports.createPaystackCheckout = onRequest(
       const email = String(body.email || "").trim();
       const uid = String(body.uid || "").trim();
 
-      // New: identify what we're charging for
       const purchaseType = String(body.purchaseType || "subscription").toLowerCase(); // "subscription" | "credits"
-
-      // Subscription fields (only required for subscription)
       const planKey = String(body.planKey || "").trim();
       const billing = String(body.billing || "").trim();
-
-      // Credits fields (only required for credits)
       const creditsQty = body.creditsQty;
 
-      // Anchor currency (USD)
-      // - subscription: amountUsd comes from your plan catalog
-      // - credits: amountUsd is computed on the server from creditsQty (ignore client price)
       let amountUsd = body.amountUsd;
 
-      // Charge currency (Paystack) - strictly ZAR for your account
       const chargeCurrency = String(body.chargeCurrency || "ZAR").toUpperCase();
-      const amountZarFromClient = body.amountZar; // optional (we usually compute server-side)
+      const amountZarFromClient = body.amountZar;
 
       if (!email || !uid) {
         return res.status(400).json({ error: "Missing required fields: email, uid" });
@@ -223,7 +235,6 @@ exports.createPaystackCheckout = onRequest(
         return res.status(400).json({ error: "Only ZAR is supported for Paystack charges in this project." });
       }
 
-      // Validate by purchase type
       if (purchaseType === "subscription") {
         if (!planKey || !billing || amountUsd == null) {
           return res.status(400).json({ error: "Missing required fields for subscription: planKey, billing, amountUsd" });
@@ -233,7 +244,6 @@ exports.createPaystackCheckout = onRequest(
         if (!Number.isFinite(qty) || qty <= 0) {
           return res.status(400).json({ error: "Missing/invalid required fields for credits: creditsQty" });
         }
-        // ✅ Enforce server-side USD price
         amountUsd = usdForCredits(qty);
         if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
           return res.status(400).json({ error: "Could not compute USD amount for credits purchase." });
@@ -245,11 +255,9 @@ exports.createPaystackCheckout = onRequest(
       const paystackSecret = PAYSTACK_SECRET_KEY.value();
       if (!paystackSecret) throw new Error("Missing PAYSTACK_SECRET_KEY on server");
 
-      const callbackUrl =
-        PAYSTACK_CALLBACK_URL.value() || "http://localhost:3000/payment-callback";
+      const callbackUrl = PAYSTACK_CALLBACK_URL.value() || "http://localhost:3000/payment-callback";
 
-      // ---- Decide amount in ZAR ----
-      // Prefer server-side compute for safety/reliability
+      // ---- Decide amount in ZAR (server-side compute) ----
       let amountZar = Number(amountZarFromClient);
       let fxRateUsed = null;
       let fxFetchedAt = null;
@@ -264,17 +272,14 @@ exports.createPaystackCheckout = onRequest(
 
       amountZar = Number(amountUsd) * fx.rate;
 
-      // Paystack expects amount in kobo (integer)
       const amount = Math.round(Number(amountZar) * 100);
-
       if (!Number.isFinite(amount) || amount <= 0) {
         return res.status(400).json({ error: "Invalid amount computed for Paystack charge." });
       }
 
-      // Metadata must include enough to decide what to do in PaymentCallBack
       const metadata = {
         uid,
-        purchaseType, // ✅ important
+        purchaseType,
         amountUsd: Number(amountUsd),
         amountZar: Number(amountZar),
         chargeCurrency: "ZAR",
@@ -341,6 +346,12 @@ exports.createPaystackCheckout = onRequest(
   }
 );
 
+// ======================================================
+// ✅ 3) Charge saved authorization (UPDATED for scheduling)
+// - Computes amountUsd server-side based on current plan OR scheduled change
+// - If a scheduled change exists, charges the scheduled plan amount
+// - On success: applies scheduled plan change + clears scheduled fields
+// ======================================================
 exports.chargeSavedAuthorization = onRequest(
   {
     region: "us-central1",
@@ -352,9 +363,9 @@ exports.chargeSavedAuthorization = onRequest(
     if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
     try {
-      const { uid, amountUsd } = req.body || {};
-      if (!uid || amountUsd == null) {
-        return res.status(400).json({ error: "Missing uid or amountUsd" });
+      const { uid } = req.body || {};
+      if (!uid) {
+        return res.status(400).json({ error: "Missing uid" });
       }
 
       const paystackSecret = PAYSTACK_SECRET_KEY.value();
@@ -363,7 +374,6 @@ exports.chargeSavedAuthorization = onRequest(
       const fxApiKey = FX_API_KEY.value();
       if (!fxApiKey) throw new Error("Missing FX_API_KEY on server");
 
-      // 1) Read settings (where you stored auth code)
       const settingsRef = admin.firestore().doc(`users/${uid}/settings/main`);
       const snap = await settingsRef.get();
       if (!snap.exists) return res.status(404).json({ error: "Settings not found" });
@@ -375,49 +385,61 @@ exports.chargeSavedAuthorization = onRequest(
       if (!email) return res.status(400).json({ error: "Missing customer email in settings" });
       if (!authorizationCode) return res.status(400).json({ error: "Missing paystackAuthorizationCode in settings" });
 
-      // 2) Convert USD->ZAR live at charge time
+      const currentPlanKey = String(settings?.planKey || "free").toLowerCase();
+      const currentBillingCycle = String(settings?.billingCycle || "monthly").toLowerCase();
+
+      const scheduledType = String(settings?.scheduledPlanChangeType || "").toLowerCase(); // downgrade|upgrade|""
+      const scheduledPlanKey = String(settings?.scheduledPlanKey || "").toLowerCase();
+      const scheduledBillingCycle = String(settings?.scheduledBillingCycle || "").toLowerCase();
+
+      const hasScheduledChange =
+        (scheduledType === "downgrade" || scheduledType === "upgrade") &&
+        !!scheduledPlanKey &&
+        (scheduledBillingCycle === "monthly" || scheduledBillingCycle === "annual");
+
+      const chargePlanKey = hasScheduledChange ? scheduledPlanKey : currentPlanKey;
+      const chargeBillingCycle = hasScheduledChange ? scheduledBillingCycle : currentBillingCycle;
+
+      const amountUsd = getUsdAmountForPlan(chargePlanKey, chargeBillingCycle);
+      if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+        return res.status(400).json({ error: "Invalid computed amountUsd for charge" });
+      }
+
       const fx = await fetchFxRate("USD", "ZAR", fxApiKey);
       const amountZar = Number(amountUsd) * fx.rate;
-      const amount = Math.round(Number(amountZar) * 100); // kobo
+      const amountKobo = Math.round(Number(amountZar) * 100);
 
-      if (!Number.isFinite(amount) || amount <= 0) {
+      if (!Number.isFinite(amountKobo) || amountKobo <= 0) {
         return res.status(400).json({ error: "Invalid computed charge amount" });
       }
 
-      // 3) Charge saved authorization
-      const payload = {
-        authorization_code: authorizationCode,
+      const { ok, data } = await chargeAuthorization({
+        paystackSecret,
         email,
-        amount,
-        currency: "ZAR",
+        authorizationCode,
+        amountKobo,
         metadata: {
           uid,
-          amountUsd: Number(amountUsd),
+          chargePlanKey,
+          chargeBillingCycle,
+          scheduledType: hasScheduledChange ? scheduledType : null,
+          currentPlanKey,
+          currentBillingCycle,
+          amountUsd,
           fxRateUsdZar: fx.rate,
           fxFetchedAt: fx.fetchedAt,
-          source: "kairos-recurring",
+          source: "kairos-recurring-manual",
         },
-      };
-
-      const resp = await fetch("https://api.paystack.co/transaction/charge_authorization", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${paystackSecret}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
       });
 
-      const data = await resp.json();
-
-      if (!resp.ok || !data.status) {
-        // Record failure
+      if (!ok) {
         await settingsRef.set(
           {
             planStatus: "past_due",
             lastRecurringChargeStatus: "failed",
             lastRecurringChargeMessage: data?.message || "Charge failed",
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            lastRecurringChargeDetails: data || null,
+            updatedAt: FieldValue.serverTimestamp(),
           },
           { merge: true }
         );
@@ -430,26 +452,44 @@ exports.chargeSavedAuthorization = onRequest(
         });
       }
 
-      // 4) Record success
-      await settingsRef.set(
-        {
-          planStatus: "active",
-          plan: "paid",
-          lastRecurringChargeStatus: "success",
-          lastRecurringChargeReference: data?.data?.reference || null,
-          lastRecurringChargeAt: admin.firestore.FieldValue.serverTimestamp(),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
+      const nextRenewal = addOneBillingPeriod(new Date(), chargeBillingCycle);
+
+      const successUpdate = {
+        plan: amountUsd > 0 ? "paid" : "free",
+        planStatus: "active",
+        amountUsd,
+        billingCycle: chargeBillingCycle,
+        planKey: hasScheduledChange ? chargePlanKey : currentPlanKey,
+
+        lastRecurringChargeStatus: "success",
+        lastRecurringChargeReference: data?.data?.reference || null,
+        lastRecurringChargeAt: FieldValue.serverTimestamp(),
+
+        renewalAt: Timestamp.fromDate(nextRenewal),
+        updatedAt: FieldValue.serverTimestamp(),
+      };
+
+      // Apply + clear scheduled fields ONLY if we used them
+      if (hasScheduledChange) {
+        successUpdate.scheduledPlanChangeType = null;
+        successUpdate.scheduledPlanKey = null;
+        successUpdate.scheduledBillingCycle = null;
+        successUpdate.scheduledAmountUsd = null;
+        successUpdate.scheduledEffectiveAt = null;
+      }
+
+      await settingsRef.set(successUpdate, { merge: true });
 
       return res.json({
         status: "success",
         reference: data?.data?.reference,
-        chargedAmountKobo: amount,
-        chargedAmountZar: Number((amount / 100).toFixed(2)),
+        chargedAmountKobo: amountKobo,
+        chargedAmountZar: Number((amountKobo / 100).toFixed(2)),
         fxRateUsdZar: fx.rate,
         fxFetchedAt: fx.fetchedAt,
+        chargedPlanKey: chargePlanKey,
+        chargedBillingCycle: chargeBillingCycle,
+        appliedScheduledChange: hasScheduledChange,
       });
     } catch (e) {
       return res.status(500).json({ error: e.message || "Server error" });
@@ -457,11 +497,15 @@ exports.chargeSavedAuthorization = onRequest(
   }
 );
 
-
+// ======================================================
+// ✅ 4) Daily renewals (UPDATED for scheduled downgrade/upgrade)
+// - Charges scheduled plan if present
+// - On success applies scheduled plan + clears scheduled fields
+// ======================================================
 exports.runDailyRenewals = onSchedule(
   {
     region: "us-central1",
-    schedule: "every day 03:00", // choose a quiet time; UTC-ish depending on project settings
+    schedule: "every day 03:00",
     timeZone: "Africa/Johannesburg",
     secrets: [PAYSTACK_SECRET_KEY, FX_API_KEY],
   },
@@ -477,18 +521,15 @@ exports.runDailyRenewals = onSchedule(
     const now = new Date();
     const nowTs = Timestamp.fromDate(now);
 
-    // ✅ Query only due accounts (cheap): paid + has renewalAt <= now
-    // Note: this requires renewalAt to be a Firestore Timestamp in settings/main
     const settingsColGroup = db.collectionGroup("settings");
 
-    // We only want the "main" settings doc in the settings subcollection
-    // We'll filter by doc id and billing fields.
+    // ✅ main docs only + due now
     const snap = await settingsColGroup
-      .where(FieldValue.documentId(), "==", "main") // ✅ "main" doc only
+      .where(FieldPath.documentId(), "==", "main")
       .where("plan", "==", "paid")
       .where("planStatus", "==", "active")
       .where("renewalAt", "<=", nowTs)
-      .limit(200) // safety batch limit; increase later if needed
+      .limit(200)
       .get();
 
     if (snap.empty) {
@@ -505,7 +546,7 @@ exports.runDailyRenewals = onSchedule(
     for (const docSnap of snap.docs) {
       const settings = docSnap.data() || {};
 
-      // settings doc path looks like: users/{uid}/settings/main
+      // settings doc path: users/{uid}/settings/main
       const docPath = docSnap.ref.path;
       const match = docPath.match(/^users\/([^/]+)\/settings\/main$/);
       const uid = match?.[1];
@@ -515,16 +556,8 @@ exports.runDailyRenewals = onSchedule(
         continue;
       }
 
-      const billingEmail = settings?.billingEmail;
+      const billingEmail = settings?.billingEmail || settings?.email || settings?.paystackEmail;
       const authorizationCode = settings?.paystackAuthorizationCode;
-      const planKey = settings?.planKey || "";
-      const billingCycle = settings?.billingCycle || "monthly";
-
-      // You need USD anchor price somewhere. You have two options:
-      // 1) Store amountUsd in settings when user subscribes (recommended)
-      // 2) Compute amountUsd from planKey + billingCycle on server (more code)
-      // For now, expect `amountUsd` stored in settings:
-      const amountUsd = Number(settings?.amountUsd);
 
       if (!billingEmail || !authorizationCode) {
         failCount++;
@@ -540,13 +573,32 @@ exports.runDailyRenewals = onSchedule(
         continue;
       }
 
+      // Current plan
+      const currentPlanKey = String(settings?.planKey || "free").toLowerCase();
+      const currentBillingCycle = String(settings?.billingCycle || "monthly").toLowerCase();
+
+      // Scheduled change (downgrade/upgrade)
+      const scheduledType = String(settings?.scheduledPlanChangeType || "").toLowerCase();
+      const scheduledPlanKey = String(settings?.scheduledPlanKey || "").toLowerCase();
+      const scheduledBillingCycle = String(settings?.scheduledBillingCycle || "").toLowerCase();
+
+      const hasScheduledChange =
+        (scheduledType === "downgrade" || scheduledType === "upgrade") &&
+        !!scheduledPlanKey &&
+        (scheduledBillingCycle === "monthly" || scheduledBillingCycle === "annual");
+
+      // ✅ Decide what to CHARGE today
+      const chargePlanKey = hasScheduledChange ? scheduledPlanKey : currentPlanKey;
+      const chargeBillingCycle = hasScheduledChange ? scheduledBillingCycle : currentBillingCycle;
+
+      const amountUsd = getUsdAmountForPlan(chargePlanKey, chargeBillingCycle);
       if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
         failCount++;
         await docSnap.ref.set(
           {
             planStatus: "past_due",
             lastRecurringChargeStatus: "failed",
-            lastRecurringChargeMessage: "Missing/invalid amountUsd in settings",
+            lastRecurringChargeMessage: `Invalid amountUsd computed for ${chargePlanKey}/${chargeBillingCycle}`,
             updatedAt: FieldValue.serverTimestamp(),
           },
           { merge: true }
@@ -554,11 +606,9 @@ exports.runDailyRenewals = onSchedule(
         continue;
       }
 
-      // ✅ Convert USD -> ZAR at time of renewal
       const amountZar = amountUsd * fx.rate;
       const amountKobo = Math.round(amountZar * 100);
 
-      // ✅ Charge Paystack
       const { ok, data } = await chargeAuthorization({
         paystackSecret,
         email: billingEmail,
@@ -566,8 +616,11 @@ exports.runDailyRenewals = onSchedule(
         amountKobo,
         metadata: {
           uid,
-          planKey,
-          billingCycle,
+          chargePlanKey,
+          chargeBillingCycle,
+          scheduledType: hasScheduledChange ? scheduledType : null,
+          currentPlanKey,
+          currentBillingCycle,
           amountUsd,
           fxRateUsdZar: fx.rate,
           fxFetchedAt: fx.fetchedAt,
@@ -591,28 +644,71 @@ exports.runDailyRenewals = onSchedule(
         continue;
       }
 
-      // ✅ Success: move renewal date forward 1 period
-      const nextRenewal = addOneBillingPeriod(now, billingCycle);
+      // ✅ Success: move renewal date forward based on the plan being charged
+      const nextRenewal = addOneBillingPeriod(now, chargeBillingCycle);
 
       okCount++;
-      await docSnap.ref.set(
-        {
-          plan: "paid",
-          planStatus: "active",
 
-          lastRecurringChargeStatus: "success",
-          lastRecurringChargeReference: data?.data?.reference || null,
-          lastRecurringChargeAt: FieldValue.serverTimestamp(),
+      const successUpdate = {
+        plan: amountUsd > 0 ? "paid" : "free",
+        planStatus: "active",
 
-          amountUsd, // keep for future renewals
-          renewalAt: Timestamp.fromDate(nextRenewal),
+        // ✅ If scheduled change existed, APPLY it now
+        planKey: hasScheduledChange ? chargePlanKey : currentPlanKey,
+        billingCycle: hasScheduledChange ? chargeBillingCycle : currentBillingCycle,
 
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
+        lastRecurringChargeStatus: "success",
+        lastRecurringChargeReference: data?.data?.reference || null,
+        lastRecurringChargeAt: FieldValue.serverTimestamp(),
+
+        amountUsd, // keep in sync with the effective plan for next renewal
+        renewalAt: Timestamp.fromDate(nextRenewal),
+
+        updatedAt: FieldValue.serverTimestamp(),
+      };
+
+      if (hasScheduledChange) {
+        successUpdate.scheduledPlanChangeType = null;
+        successUpdate.scheduledPlanKey = null;
+        successUpdate.scheduledBillingCycle = null;
+        successUpdate.scheduledAmountUsd = null;
+        successUpdate.scheduledEffectiveAt = null;
+      }
+
+      await docSnap.ref.set(successUpdate, { merge: true });
     }
 
     console.log(`✅ Daily renewals done. success=${okCount} failed=${failCount}`);
+  }
+);
+
+
+exports.testRenewalForUser = onRequest(
+  {
+    region: "us-central1",
+    secrets: [PAYSTACK_SECRET_KEY, FX_API_KEY],
+  },
+  async (req, res) => {
+    cors(res);
+    if (req.method === "OPTIONS") return res.status(204).send("");
+    if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+
+    try {
+      const { uid } = req.body || {};
+      if (!uid) return res.status(400).json({ error: "Missing uid" });
+
+      // Reuse your existing endpoint (same logic)
+      const baseUrl = `${req.protocol}://${req.get("host")}`;
+      const resp = await fetch(`${baseUrl}/chargeSavedAuthorization`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid }),
+      });
+
+      const data = await resp.json();
+      return res.status(resp.status).json(data);
+    } catch (e) {
+      return res.status(500).json({ error: e.message || "Server error" });
+    }
   }
 );

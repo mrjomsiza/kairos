@@ -1,6 +1,7 @@
 .credits-outcome {
     max-width: 980px;
     margin: 0 auto;
+    justify-content: center;
   }
   
   .credits-outcome-card {

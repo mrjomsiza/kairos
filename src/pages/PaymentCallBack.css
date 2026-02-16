@@ -62,6 +62,7 @@
   .payment-actions .primary-btn,
   .payment-actions .secondary-btn {
     min-width: 160px;
+    margin-bottom: 20px;
   }
   
   .payment-meta {

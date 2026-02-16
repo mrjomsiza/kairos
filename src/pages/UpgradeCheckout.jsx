@@ -204,6 +204,12 @@ const Checkout = () => {
       if (planKey === "free" || amountUsd === 0) {
         localStorage.removeItem("kairos_pending_plan");
         setStatusMsg("Free plan activated. Redirecting...");
+        await updateDoc(settingsRef, {
+          scheduledPlanChangeType: "downgrade",
+          scheduledPlanKey: "free",
+          scheduledBillingCycle: billing,
+          scheduledEffectiveAt: userSettings?.renewalAt,
+        });
         navigate("/workspace", { replace: true });
         return;
       }
@@ -275,6 +281,11 @@ const Checkout = () => {
     }
   };
 
+  const currentPlanKey = (userSettings?.planKey || "free").toLowerCase();
+  const currentBillingCycle = (userSettings?.billingCycle || "monthly").toLowerCase();
+  const isMonthly = currentBillingCycle === "monthly" && planKey === currentPlanKey;
+  const isAnnaully = currentBillingCycle === "annual" && planKey === currentPlanKey;
+
   return (
     <main className="home">
       <section className="checkout">
@@ -292,17 +303,24 @@ const Checkout = () => {
             <h3>Selected Plan</h3>
 
             <div className="plan-pill-row">
-              {Object.keys(PLAN_CATALOG).map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={`plan-pill ${planKey === k ? "active" : ""}`}
-                  onClick={() => setPlanKey(k)}
-                  disabled={busy}
-                >
-                  {PLAN_CATALOG[k].name}
-                </button>
-              ))}
+              {Object.keys(PLAN_CATALOG).map((k) => {
+                const isSamePlan = k === currentPlanKey;
+                const isSameBilling = billing === currentBillingCycle;
+
+                const disableThis = busy || (isSamePlan && isSameBilling);
+
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`plan-pill ${planKey === k ? "active" : ""}`}
+                    onClick={() => !disableThis && setPlanKey(k)}
+                    disabled={disableThis}
+                  >
+                    {PLAN_CATALOG[k].name}
+                  </button>
+                );
+              })}
             </div>
 
             {!selectedPlan ? (
@@ -383,7 +401,7 @@ const Checkout = () => {
                       className={billing === "monthly" ? "billing-btn active" : "billing-btn"}
                       onClick={() => setBilling("monthly")}
                       type="button"
-                      disabled={busy}
+                      disabled={busy || isMonthly}
                     >
                       Monthly
                     </button>
@@ -391,7 +409,7 @@ const Checkout = () => {
                       className={billing === "annual" ? "billing-btn active" : "billing-btn"}
                       onClick={() => setBilling("annual")}
                       type="button"
-                      disabled={busy}
+                      disabled={busy || isAnnaully}
                     >
                       Annual <span className="billing-badge">2 months free</span>
                     </button>
@@ -412,7 +430,7 @@ const Checkout = () => {
                   </div>
                   <div className="mini-row">
                     <span>Selected plan key</span>
-                    <span className="muted">{planKey}</span>
+                    <span className="muted">{userSettings?.planKey || "-"}</span>
                   </div>
                 </div>
               </>

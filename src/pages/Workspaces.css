@@ -479,7 +479,7 @@ body * {
     color: black
   }
 
-  .buy-credits {
+  .buy-credits-button {
     display: none;
   }
 
@@ -513,11 +513,10 @@ body * {
     display: none;
   }
 
-  .buy-credits {
+  .buy-credits-button {
     border-radius: 50px;
     height: 40px;
     width: fit-content;
-    max-width: 50px;
     display: flex;
     align-items: center;
     justify-content: center;

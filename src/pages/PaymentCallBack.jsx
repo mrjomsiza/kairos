@@ -252,6 +252,7 @@ const PaymentCallBack = () => {
         const billingCycle = isUpgradeFlow ? upgradeTargetBilling : newPurchaseBilling;
 
         // ✅ Helper: convert Firestore Timestamp/string/Date -> Date (or null)
+        // ✅ Helper: add one billing period
         const toDateSafe = (v) => {
           if (!v) return null;
           if (v instanceof Date) return v;
@@ -262,23 +263,23 @@ const PaymentCallBack = () => {
           if (typeof v === "object" && typeof v.toDate === "function") return v.toDate(); // Firestore Timestamp
           return null;
         };
-
-        // ✅ Helper: add one billing period
+        
         const addOnePeriod = (baseDate, cycle) => {
           const d = new Date(baseDate);
           if (cycle === "annual") d.setFullYear(d.getFullYear() + 1);
           else d.setMonth(d.getMonth() + 1); // monthly default
           return d;
         };
-
-        // ✅ Base renewal date: current plan’s renewalAt (when current plan ends)
-        // If renewalAt is missing or already in the past, fall back to "now".
+        
+        // ✅ REQUIREMENT: always use CURRENT plan's renewalAt as the base for upgrade renewals
         const now = new Date();
-        const currentRenewal = toDateSafe(currentSettings?.renewalAt);
-        const baseDate = currentRenewal && currentRenewal > now ? currentRenewal : now;
-
-        // ✅ NEW plan renewal date = (current plan end date) + (new plan billing cycle)
-        const next = addOnePeriod(baseDate, billingCycle); // billingCycle = NEW plan cycle ("monthly"|"annual")
+        const currentRenewalAt = toDateSafe(currentSettings?.renewalAt);
+        
+        // If renewalAt is missing, use now. If it's in the past, also use now.
+        const baseForUpgrade = (currentRenewalAt && currentRenewalAt > now) ? currentRenewalAt : now;
+        
+        // ✅ NEW plan renewal = (current plan end date) + (new plan billing cycle)
+        const next = addOnePeriod(baseForUpgrade, billingCycle);
 
         // ✅ 2/3) Upgrade/Downgrade flow
         if (isUpgradeFlow) {

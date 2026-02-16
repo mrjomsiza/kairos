@@ -388,8 +388,8 @@ body * {
     justify-content: center;
     align-items: stretch;
     padding: 5px;
-    border-top-left-radius: 30px;
-    border-top-right-radius: 30px;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.3);
     background: rgba(255, 255, 255, 0.15);
     backdrop-filter: blur(12px);
@@ -517,6 +517,7 @@ body * {
     border-radius: 50px;
     height: 40px;
     width: fit-content;
+    max-width: 50px;
     display: flex;
     align-items: center;
     justify-content: center;

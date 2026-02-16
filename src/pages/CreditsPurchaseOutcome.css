@@ -1,0 +1,47 @@
+.credits-outcome {
+    max-width: 980px;
+    margin: 0 auto;
+  }
+  
+  .credits-outcome-card {
+    text-align: center;
+    padding: 28px;
+  }
+  
+  .co-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  
+  .co-badge.ok {
+    background: rgba(46, 204, 113, 0.12);
+  }
+  
+  .co-badge.bad {
+    background: rgba(231, 76, 60, 0.12);
+  }
+  
+  .co-title {
+    font-size: 18px;
+    margin: 10px 0 18px;
+  }
+  
+  .co-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  
+  .co-footnote {
+    margin-top: 18px;
+    opacity: 0.9;
+  }
+  

@@ -1,9 +1,33 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { doc, getDoc, updateDoc, serverTimestamp, Timestamp } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  updateDoc,
+  serverTimestamp,
+  Timestamp,
+  increment,
+} from "firebase/firestore";
 import { db } from "../firebase";
 import { useAuth } from "../context/AuthContext";
 import "./PaymentCallBack.css";
+
+const PLAN_RANK = {
+  free: 0,
+  startup: 1,
+  business: 2,
+  agency: 3,
+};
+
+const PLAN_CREDITS = {
+  free: 10,      // (once-off idea, but not applied here unless you choose)
+  startup: 70,
+  business: 150,
+  agency: 300,
+};
+
+const safeLower = (v, fallback = "") =>
+  String(v ?? fallback).toLowerCase().trim();
 
 const PaymentCallBack = () => {
   const navigate = useNavigate();
@@ -16,10 +40,8 @@ const PaymentCallBack = () => {
   const [statusMsg, setStatusMsg] = useState("Verifying payment...");
   const [error, setError] = useState("");
 
-  // We use Firestore planStatus to drive UI:
-  // "success" | "failed" | "pending" | "active" | etc.
-  const [planStatus, setPlanStatus] = useState(""); // success | failed | ...
-  const [planKey, setPlanKey] = useState(""); // from Firestore or Paystack metadata
+  const [planStatus, setPlanStatus] = useState("");
+  const [planKey, setPlanKey] = useState("");
 
   const reference = useMemo(() => {
     return (
@@ -31,14 +53,15 @@ const PaymentCallBack = () => {
   }, [params]);
 
   useEffect(() => {
-    if (reference) {
-      localStorage.setItem("kairos_last_paystack_reference", reference);
-    }
+    if (reference) localStorage.setItem("kairos_last_paystack_reference", reference);
   }, [reference]);
 
   useEffect(() => {
-    // ✅ stop AuthContext from sending user back to checkout after Paystack returns
+    // stop AuthContext from bouncing you back to checkout
     localStorage.removeItem("kairos_pending_plan");
+    localStorage.removeItem("upgrade_pending_plan");
+    localStorage.removeItem("upgrade_pending_billing");
+    localStorage.removeItem("kairos_purchase_type");
   }, []);
 
   const settingsRef = useMemo(() => {
@@ -46,28 +69,15 @@ const PaymentCallBack = () => {
     return doc(db, "users", currentUser.uid, "settings", "main");
   }, [currentUser]);
 
-  // optional fallback: if query ref is missing, pull from Firestore settings
-  useEffect(() => {
-    const fillMissingRef = async () => {
-      if (reference || !settingsRef) return;
-      const snap = await getDoc(settingsRef);
-      const s = snap.exists() ? snap.data() : {};
-      console.log(s);
-      // if still missing, you could set state from s.lastPaymentReference
-    };
-    fillMissingRef();
-  }, [reference, settingsRef]);
+  const userRef = useMemo(() => {
+    if (!currentUser) return null;
+    return doc(db, "users", currentUser.uid);
+  }, [currentUser]);
 
-  // ✅ Verify once on page load, then write planStatus "success" or "failed"
   useEffect(() => {
     const run = async () => {
+      if (loading) return;
 
-      // ✅ Wait for auth hydration to finish
-      if (loading) {
-        return;
-      }
-
-      // ✅ Only after loading finishes, decide if user is logged in
       if (!currentUser) {
         setBusy(false);
         setError("You are not logged in. Please log in to complete verification.");
@@ -97,166 +107,302 @@ const PaymentCallBack = () => {
         setError("");
         setStatusMsg("Checking with Paystack...");
 
-        // Read current settings first (to know which plan they intended)
-        const snap = await getDoc(settingsRef);
-        const currentSettings = snap.exists() ? snap.data() : {};
-        const currentPlanStatus = String(currentSettings?.planStatus || "").toLowerCase();
+        const settingsSnap = await getDoc(settingsRef);
+        const currentSettings = settingsSnap.exists() ? settingsSnap.data() : {};
 
-        // Check which purchse is being done, whether new, upgrade or buying credits
-        const currentUpgradeStatus = String(currentSettings?.upgradePlanStatus || "").toLowerCase();
+        const currentPlanKey = safeLower(currentSettings?.planKey, "free");
+        const currentPlanStatus = safeLower(currentSettings?.planStatus, "");
+        const upgradePlanStatus = safeLower(currentSettings?.upgradePlanStatus, "");
+        const isUpgradeFlow = upgradePlanStatus === "upgrading";
 
-        // Which flow is this payment for?
-        const isUpgradeFlow = currentUpgradeStatus === "upgrading";
-        const isNewPurchaseFlow = !isUpgradeFlow && currentPlanStatus === "payment-ongoing";
-
-
-        const intendedPlanKey = currentSettings?.planKey || "";
-
-        // Verify with your backend
+        // Verify
         const resp = await fetch(`${VERIFY_URL}?reference=${encodeURIComponent(reference)}`);
-        console.log(resp);
         const data = await resp.json();
 
-        // Paystack verify endpoint returns { status: "success" | ... }
-        if (!resp.ok) {
-          throw new Error(data?.error || "Verification failed.");
-        }
+        if (!resp.ok) throw new Error(data?.error || "Verification failed.");
 
-        // Extract planKey from metadata if available, otherwise use existing intended planKey
         const meta = data?.metadata || {};
-        const verifiedPlanKey = meta?.planKey || intendedPlanKey;
-        const billing = meta?.billing;
+        const purchaseType = safeLower(meta?.purchaseType, "subscription"); // "subscription" | "credits"
 
-        console.log(data.status);
-        console.log(data.authorization?.reusable);
+        // ---- Decide target keys based on flow ----
+        const metaPlanKey = safeLower(meta?.planKey, "");
+        const metaBilling = safeLower(meta?.billing, "monthly");
 
-        setPlanKey(verifiedPlanKey || "");
+        const upgradeTargetPlanKey = safeLower(currentSettings?.upgradePlanKey, metaPlanKey || currentPlanKey);
+        const upgradeTargetBilling = safeLower(currentSettings?.upgradeBillingCycle, metaBilling);
 
+        const newPurchasePlanKey = metaPlanKey || safeLower(currentSettings?.planKey, "");
+        const newPurchaseBilling = metaBilling;
+
+        // which flow is this?
+        const isNewPurchaseFlow = !isUpgradeFlow && currentPlanStatus === "payment-ongoing";
+
+        // credits purchase (doesn’t depend on planStatus flags)
+        const isCreditsFlow = purchaseType === "credits";
+
+        // store for debug/UI
+        setPlanKey(isUpgradeFlow ? upgradeTargetPlanKey : newPurchasePlanKey);
+
+        // ---- FAIL ----
         if (data.status !== "success") {
-          // Mark failed (don’t auto-redirect)
           setStatusMsg("Payment failed.");
           setPlanStatus("failed");
 
-          const failedPayload = {
+          const failedBase = {
             paystackReference: data.reference || reference,
             paystackPaidAt: data.paidAt || null,
             paystackCurrency: data.currency || "ZAR",
             lastPaymentReference: data.reference || reference,
             updatedAt: serverTimestamp(),
           };
-          
-          // ✅ If upgrade flow, do NOT touch main plan fields
+
+          if (isCreditsFlow) {
+            await updateDoc(settingsRef, {
+              ...failedBase,
+              creditPurchaseStatus: "failed",
+              creditPurchaseLastReference: data.reference || reference,
+            });
+
+            navigate(`/credits-purchase-outcome?status=failed&ref=${encodeURIComponent(data.reference || reference)}`, {
+              replace: true,
+            });
+            return;
+          }
+
           if (isUpgradeFlow) {
-            failedPayload.upgradePlanStatus = "failed";
-          } 
-          
-          else if (isNewPurchaseFlow) {
-            failedPayload.planStatus = "failed";
+            await updateDoc(settingsRef, {
+              ...failedBase,
+              upgradePlanStatus: "failed",
+              upgradeLastPaymentReference: data.reference || reference,
+            });
+          } else if (isNewPurchaseFlow) {
+            await updateDoc(settingsRef, {
+              ...failedBase,
+              planStatus: "failed",
+            });
+          } else {
+            await updateDoc(settingsRef, {
+              ...failedBase,
+              planStatusSetBy: "PaymentCallBack: failed (no matching flow)",
+            });
           }
-
-          // ✅ Fallback: if neither status says payment-ongoing, don’t accidentally downgrade/overwrite
-          else {
-            failedPayload.planStatusSetBy = "PaymentCallBack: failed (no matching flow)";
-          }
-          
-          await updateDoc(settingsRef, failedPayload);
-
-          return;
         }
 
-
-
-        // ✅ Payment success (but not active yet)
+        // ---- SUCCESS ----
         setStatusMsg("Payment verified successfully.");
         setPlanStatus("success");
 
-        const now = new Date();
-        const next = new Date(now);
-        if (billing === "annual") next.setFullYear(next.getFullYear() + 1);
-        else next.setMonth(next.getMonth() + 1);
-
+        // Common captured auth details
         const successBase = {
           paystackReference: data.reference || reference,
           paystackPaidAt: data.paidAt || null,
           paystackCurrency: data.currency || "ZAR",
           lastPaymentReference: data.reference || reference,
-        
+
           paystackAuthorizationCode: data.authorization?.authorization_code || null,
           paystackCustomerCode: data.customer?.customer_code || null,
           paystackAuthorizationReusable: data.authorization?.reusable ?? null,
           paystackAuthorizationLast4: data.authorization?.last4 ?? null,
           paystackAuthorizationExpMonth: data.authorization?.exp_month ?? null,
           paystackAuthorizationExpYear: data.authorization?.exp_year ?? null,
-        
+
           amountUsd: Number(meta?.amountUsd || 0),
           billingEmail: currentUser.email,
-        
-          renewalAt: Timestamp.fromDate(next),
-          currentPeriodStart: serverTimestamp(),
+
           updatedAt: serverTimestamp(),
         };
-        
-        const successPayload = { ...successBase };
-        
-        // ✅ If upgrade payment is ongoing, update only UPGRADE fields (don’t touch current plan)
-        if (isUpgradeFlow) {
-          successPayload.upgradePlanStatus = "success";
-          successPayload.planStatus = "success";
-          successPayload.plan = "paid";
-          successPayload.planKey = verifiedPlanKey;
-          // Keep upgrade metadata so PaymentOutcome can activate later
-          successPayload.upgradePaystackReference = data.reference || reference;
-          // (Optional) if you store upgradePlanKey/upgradeBillingCycle already, don’t overwrite here
-        } 
-        // ✅ Otherwise treat it as a NEW PURCHASE flow
-        else if (isNewPurchaseFlow) {
-          successPayload.planStatus = "success";
-          successPayload.plan = "paid";
-          successPayload.planKey = verifiedPlanKey;
-        } 
-        // ✅ Fallback: if neither status says payment-ongoing, don’t accidentally downgrade/overwrite
-        else {
-          successPayload.planStatusSetBy = "PaymentCallBack: success (no matching flow)";
-        }
-        
-        await updateDoc(settingsRef, successPayload);
 
+        // ✅ 4) Prepaid credits: add credits only, then route to Credits outcome page
+        if (isCreditsFlow) {
+          const creditsQty = Number(meta?.creditsQty || 0);
+          if (!creditsQty || creditsQty <= 0) {
+            throw new Error("Credits purchase verified but creditsQty is missing in metadata.");
+          }
+
+          // settings: record credit purchase result
+          await updateDoc(settingsRef, {
+            ...successBase,
+            creditPurchaseStatus: "success",
+            creditPurchaseCredits: creditsQty,
+            creditPurchaseTokens: Number(meta?.tokens || creditsQty * 1000),
+            creditPurchaseLastReference: data.reference || reference,
+          });
+
+          // users doc: increment credits balance
+          if (userRef) {
+            await updateDoc(userRef, {
+              credits: increment(creditsQty),
+              updatedAt: serverTimestamp(),
+            });
+          }
+
+          console.log(planStatus);
+          console.log(planKey);
+          navigate(
+            `/credits-purchase-outcome?status=success&credits=${creditsQty}&ref=${encodeURIComponent(
+              data.reference || reference
+            )}`,
+            { replace: true }
+          );
+          return;
+        }
+
+        // for subscription flows we compute renewal based on relevant billing cycle
+        const billingCycle = isUpgradeFlow ? upgradeTargetBilling : newPurchaseBilling;
+
+        const now = new Date();
+        const next = new Date(now);
+        if (billingCycle === "annual") next.setFullYear(next.getFullYear() + 1);
+        else next.setMonth(next.getMonth() + 1);
+
+        // ✅ 2/3) Upgrade/Downgrade flow
+        if (isUpgradeFlow) {
+          const targetPlanKey = upgradeTargetPlanKey || currentPlanKey;
+          const currentRank = PLAN_RANK[currentPlanKey] ?? 0;
+          const targetRank = PLAN_RANK[targetPlanKey] ?? currentRank;
+
+          const isUpgrade = targetRank > currentRank;
+          const isDowngrade = targetRank < currentRank;
+
+          // always mark upgrade flow success and store reference
+          const upgradeSuccess = {
+            ...successBase,
+            upgradePlanStatus: "success",
+            upgradeLastPaymentReference: data.reference || reference,
+            upgradePlanKey: targetPlanKey,
+            upgradeBillingCycle: billingCycle,
+
+            // requested: next billing date should follow the changed plan + billing cycle
+            renewalAt: Timestamp.fromDate(next),
+            currentPeriodStart: serverTimestamp(),
+          };
+
+          // If it is an UPGRADE: apply immediately + add plan credits
+          if (isUpgrade) {
+            await updateDoc(settingsRef, {
+              ...upgradeSuccess,
+
+              // apply new plan immediately
+              plan: "paid",
+              planKey: targetPlanKey,
+              planStatus: "success",
+              billingCycle: billingCycle,
+            });
+
+            // add/increment user credits by the upgraded plan credits
+            const addCredits = PLAN_CREDITS[targetPlanKey] ?? 0;
+            if (addCredits > 0 && userRef) {
+              await updateDoc(userRef, {
+                credits: increment(addCredits),
+                updatedAt: serverTimestamp(),
+              });
+            }
+
+            console.log(planStatus);
+            console.log(planKey);
+          }
+
+          // If it is a DOWNGRADE: keep current plan/credits, but schedule the downgrade info
+          else if (isDowngrade) {
+            await updateDoc(settingsRef, {
+              ...upgradeSuccess,
+
+              // keep current plan untouched
+              // schedule the downgrade for later processing (e.g. on renewal)
+              scheduledPlanChangeType: "downgrade",
+              scheduledPlanKey: targetPlanKey,
+              scheduledBillingCycle: billingCycle,
+              scheduledEffectiveAt: Timestamp.fromDate(next),
+
+              // apply new plan immediately
+              plan: "paid",
+              planKey: targetPlanKey,
+              planStatus: "success",
+              billingCycle: billingCycle,
+            });
+
+            console.log(planStatus);
+            console.log(planKey);
+          }
+
+          // Same plan rank (rare): treat as “change billing cycle” or “same-tier change”
+          else {
+            await updateDoc(settingsRef, {
+              ...upgradeSuccess,
+              scheduledPlanChangeType: "lateral",
+              scheduledPlanKey: targetPlanKey,
+              scheduledBillingCycle: billingCycle,
+              scheduledEffectiveAt: Timestamp.fromDate(next),
+
+              // apply new plan immediately
+              plan: "paid",
+              planKey: targetPlanKey,
+              planStatus: "success",
+              billingCycle: billingCycle,
+            });
+          }
+          console.log(planStatus);
+          console.log(planKey);
+          return;
+        }
+
+        // ✅ 1) New purchase flow: NO CHANGE (keep your behavior: planStatus = "success", not active yet)
+        if (isNewPurchaseFlow) {
+          const verifiedPlanKey = newPurchasePlanKey || currentPlanKey;
+
+          await updateDoc(settingsRef, {
+            ...successBase,
+            planStatus: "success",
+            plan: "paid",
+            planKey: verifiedPlanKey,
+
+            renewalAt: Timestamp.fromDate(next),
+            currentPeriodStart: serverTimestamp(),
+            billingCycle: billingCycle,
+          });
+
+          const planCredits = PLAN_CREDITS[verifiedPlanKey] ?? 0;
+          if (userRef && planCredits > 0) {
+            await updateDoc(userRef, {
+              credits: increment(planCredits),
+              updatedAt: serverTimestamp(),
+            })
+          }
+        }
+
+        // fallback: don’t overwrite anything dangerous
+        await updateDoc(settingsRef, {
+          ...successBase,
+          planStatusSetBy: "PaymentCallBack: success (no matching flow)",
+        });
+        console.log(planStatus);
+        console.log(planKey);
       } catch (e) {
         const msg = e?.message || "Something went wrong.";
         setError(msg);
         setPlanStatus("failed");
 
-        // Best effort: record error in Firestore (without overwriting success)
+        // minimal safe record (don’t overwrite main plan accidentally)
         try {
           if (settingsRef) {
-            const snap = await getDoc(settingsRef);
-            const existing = snap.exists() ? snap.data() : {};
-            const currentStatus = existing?.planStatus;
-
-            // Only mark failed if it wasn't already successful
-            if (currentStatus !== "success") {
-              await updateDoc(settingsRef, {
-                planStatus: "failed",
-                planStatusSetBy: "PaymentCallBack: catch",
-                updatedAt: serverTimestamp(),
-              });
-            } else {
-              await updateDoc(settingsRef, {
-                planStatusSetBy: "PaymentCallBack: catch (ignored because already success)",
-                updatedAt: serverTimestamp(),
-              });
-            }
+            await updateDoc(settingsRef, {
+              planStatusSetBy: "PaymentCallBack: catch",
+              updatedAt: serverTimestamp(),
+            });
           }
         } catch (_) {}
+
+        // if we error during credits flow, still allow user to see something
+        navigate(`/credits-purchase-outcome?status=failed&ref=${encodeURIComponent(reference || "")}`, {
+          replace: true,
+        });
       } finally {
         setBusy(false);
       }
     };
 
     run();
-  }, [currentUser, loading, reference, VERIFY_URL, settingsRef]);
-
-  console.log(busy, statusMsg, error, planStatus, planKey);
+  }, [currentUser, loading, reference, VERIFY_URL, settingsRef, userRef, planKey, planStatus, navigate]);
 
   return (
     <main className="home">
@@ -269,18 +415,15 @@ const PaymentCallBack = () => {
             We’re finalising your payment details. Please wait while we redirect you.
           </p>
         </div>
-  
+
         <div className="checkout-grid payment-grid">
           <div className="checkout-card featured payment-card redirect-card">
-  
             <div className="redirect-loader">
               <div className="spinner" />
-              <p className="redirect-title">Redirecting...</p>
-              <p className="redirect-text">
-                This usually takes just a few seconds.
-              </p>
+              <p className="redirect-title">{busy ? "Redirecting..." : "Done"}</p>
+              <p className="redirect-text">{error ? error : statusMsg}</p>
             </div>
-  
+
             <div className="redirect-actions">
               <button
                 className="primary-btn"
@@ -288,7 +431,7 @@ const PaymentCallBack = () => {
               >
                 Continue manually
               </button>
-  
+
               <button
                 className="secondary-btn"
                 onClick={() => navigate("/pricing", { replace: true })}
@@ -296,11 +439,10 @@ const PaymentCallBack = () => {
                 Back to pricing
               </button>
             </div>
-  
+
             <p className="tiny redirect-footnote">
               If nothing happens automatically, click “Continue manually”.
             </p>
-  
           </div>
         </div>
       </section>

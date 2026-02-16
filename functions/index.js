@@ -167,30 +167,79 @@ exports.createPaystackCheckout = onRequest(
     if (req.method === "OPTIONS") return res.status(204).send("");
     if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
+    // --- Server-enforced credits pricing (USD) ---
+    // Base: $1 = 5 credits => $0.20/credit
+    // Discounts:
+    // 25+ => 10% off, 50+ => 20%, 100+ => 25%, 250+ => 30%, 500+ => 40%
+    const usdForCredits = (creditsQty) => {
+      const c = Number(creditsQty);
+      if (!Number.isFinite(c) || c <= 0) return 0;
+
+      const basePerCredit = 0.2;
+      let discount = 0;
+
+      if (c >= 500) discount = 0.40;
+      else if (c >= 250) discount = 0.30;
+      else if (c >= 100) discount = 0.25;
+      else if (c >= 50) discount = 0.20;
+      else if (c >= 25) discount = 0.10;
+
+      const raw = c * basePerCredit;
+      const discounted = raw * (1 - discount);
+
+      return Math.round(discounted * 100) / 100;
+    };
+
     try {
       const body = req.body || {};
 
       const email = String(body.email || "").trim();
       const uid = String(body.uid || "").trim();
+
+      // New: identify what we're charging for
+      const purchaseType = String(body.purchaseType || "subscription").toLowerCase(); // "subscription" | "credits"
+
+      // Subscription fields (only required for subscription)
       const planKey = String(body.planKey || "").trim();
       const billing = String(body.billing || "").trim();
 
+      // Credits fields (only required for credits)
+      const creditsQty = body.creditsQty;
+
       // Anchor currency (USD)
-      const amountUsd = body.amountUsd;
+      // - subscription: amountUsd comes from your plan catalog
+      // - credits: amountUsd is computed on the server from creditsQty (ignore client price)
+      let amountUsd = body.amountUsd;
 
-      // Charge currency (Paystack) - we will always use ZAR
+      // Charge currency (Paystack) - strictly ZAR for your account
       const chargeCurrency = String(body.chargeCurrency || "ZAR").toUpperCase();
+      const amountZarFromClient = body.amountZar; // optional (we usually compute server-side)
 
-      // Preferred: already computed in frontend
-      const amountZarFromClient = body.amountZar;
-
-      if (!email || !uid || !planKey || !billing || amountUsd == null) {
-        return res.status(400).json({ error: "Missing required fields" });
+      if (!email || !uid) {
+        return res.status(400).json({ error: "Missing required fields: email, uid" });
       }
 
       if (chargeCurrency !== "ZAR") {
-        // Keep it strict so we don't accidentally send unsupported currencies for your account
         return res.status(400).json({ error: "Only ZAR is supported for Paystack charges in this project." });
+      }
+
+      // Validate by purchase type
+      if (purchaseType === "subscription") {
+        if (!planKey || !billing || amountUsd == null) {
+          return res.status(400).json({ error: "Missing required fields for subscription: planKey, billing, amountUsd" });
+        }
+      } else if (purchaseType === "credits") {
+        const qty = Number(creditsQty);
+        if (!Number.isFinite(qty) || qty <= 0) {
+          return res.status(400).json({ error: "Missing/invalid required fields for credits: creditsQty" });
+        }
+        // ✅ Enforce server-side USD price
+        amountUsd = usdForCredits(qty);
+        if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
+          return res.status(400).json({ error: "Could not compute USD amount for credits purchase." });
+        }
+      } else {
+        return res.status(400).json({ error: "Invalid purchaseType. Use 'subscription' or 'credits'." });
       }
 
       const paystackSecret = PAYSTACK_SECRET_KEY.value();
@@ -200,28 +249,20 @@ exports.createPaystackCheckout = onRequest(
         PAYSTACK_CALLBACK_URL.value() || "http://localhost:3000/payment-callback";
 
       // ---- Decide amount in ZAR ----
-      // 1) If client provided amountZar and it's valid, use it
-      // 2) Else compute server-side using FX API (USD->ZAR)
+      // Prefer server-side compute for safety/reliability
       let amountZar = Number(amountZarFromClient);
       let fxRateUsed = null;
       let fxFetchedAt = null;
-      let computedBy = "client";
+      let computedBy = "server";
 
-      const clientProvidedValidZar =
-        Number.isFinite(amountZar) && amountZar > 0;
+      const fxApiKey = FX_API_KEY.value();
+      if (!fxApiKey) throw new Error("Missing FX_API_KEY on server");
 
-      if (!clientProvidedValidZar) {
-        computedBy = "server";
+      const fx = await fetchFxRate("USD", "ZAR", fxApiKey);
+      fxRateUsed = fx.rate;
+      fxFetchedAt = fx.fetchedAt;
 
-        const fxApiKey = FX_API_KEY.value();
-        if (!fxApiKey) throw new Error("Missing FX_API_KEY on server");
-
-        const fx = await fetchFxRate("USD", "ZAR", fxApiKey);
-        fxRateUsed = fx.rate;
-        fxFetchedAt = fx.fetchedAt;
-
-        amountZar = Number(amountUsd) * fx.rate;
-      }
+      amountZar = Number(amountUsd) * fx.rate;
 
       // Paystack expects amount in kobo (integer)
       const amount = Math.round(Number(amountZar) * 100);
@@ -230,24 +271,36 @@ exports.createPaystackCheckout = onRequest(
         return res.status(400).json({ error: "Invalid amount computed for Paystack charge." });
       }
 
+      // Metadata must include enough to decide what to do in PaymentCallBack
+      const metadata = {
+        uid,
+        purchaseType, // ✅ important
+        amountUsd: Number(amountUsd),
+        amountZar: Number(amountZar),
+        chargeCurrency: "ZAR",
+        fxRateUsdZar: fxRateUsed,
+        fxFetchedAt: fxFetchedAt,
+        computedBy,
+        displayCurrency: body.displayCurrency || null,
+        source: "kairos-web",
+      };
+
+      if (purchaseType === "subscription") {
+        metadata.planKey = planKey;
+        metadata.billing = billing;
+      }
+
+      if (purchaseType === "credits") {
+        metadata.creditsQty = Number(creditsQty);
+        metadata.tokens = Number(creditsQty) * 1000;
+      }
+
       const payload = {
         email,
         amount,
         currency: "ZAR",
         callback_url: callbackUrl,
-        metadata: {
-          uid,
-          planKey,
-          billing,
-          amountUsd: Number(amountUsd),
-          amountZar: Number(amountZar),
-          chargeCurrency: "ZAR",
-          fxRateUsdZar: fxRateUsed,      // null if client provided amountZar
-          fxFetchedAt: fxFetchedAt,       // null if client provided amountZar
-          computedBy,                     // "client" | "server"
-          displayCurrency: body.displayCurrency || null,
-          source: "kairos-web",
-        },
+        metadata,
       };
 
       const resp = await fetch("https://api.paystack.co/transaction/initialize", {
@@ -272,7 +325,6 @@ exports.createPaystackCheckout = onRequest(
         authorization_url: data.data.authorization_url,
         reference: data.data.reference,
 
-        // Helpful debug/telemetry (optional)
         chargedCurrency: "ZAR",
         chargedAmountKobo: amount,
         chargedAmountZar: Number(amountZar),
@@ -280,6 +332,8 @@ exports.createPaystackCheckout = onRequest(
         fxRateUsdZar: fxRateUsed,
         fxFetchedAt: fxFetchedAt,
         computedBy,
+        purchaseType,
+        amountUsd: Number(amountUsd),
       });
     } catch (e) {
       return res.status(500).json({ error: e.message || "Server error" });

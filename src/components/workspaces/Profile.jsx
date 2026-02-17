@@ -523,589 +523,589 @@ const Profile = ({ userId, userData, websites, onClose }) => {
               </button>
             </div>
       </div>
-    );
-  }
+      );
+    }
 
-  const renderView = () => {
-    switch (activeView) {
-      case "profile":
-        return (
-          <div className="profile-view">
-            <h2>Profile</h2>
-
-            <div className="profile-field">
-
-              {/* ✅ Controlled inputs (so we can save + detect changes) */}
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Display Name"
-              />
-
-              <input
-                type="text"
-                value={surname}
-                onChange={(e) => setSurname(e.target.value)}
-                placeholder="Surname"
-              />
-
-              <input
-                type="text"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="Number"
-              />
-
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="username"
-              />
-
-              <textarea
-                className="profile-bio-input"
-                rows={4}
-                placeholder="Tell us a little about yourself..."
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-              />
-            </div>
-
-            <div className="profile-field">
-              <label>Email</label>
-              <input type="email" disabled value={userData?.email || ""} />
-            </div>
-
-            {/* ✅ Save Changes uses the SAME save function */}
-            <button
-              className="save-profile"
-              onClick={handleSaveProfile} // ✅ ADDED
-              disabled={avatarUploading || !hasChanges()} // ✅ ADDED
-            >
-              {avatarUploading ? "Saving..." : "Save Changes"}
-            </button>
-          </div>
-        );
-
-      case "settings":
+    const renderView = () => {
+      switch (activeView) {
+        case "profile":
           return (
             <div className="profile-view">
-              <h2>Settings</h2>
-        
-              {!settingsDraft ? (
-                <p style={{ opacity: 0.7 }}>Loading settings...</p>
-              ) : (
-                <>
-                  {settingsMsg && <div className="settings-msg">{settingsMsg}</div>}
-        
-                  {/* APPEARANCE */}
-                  <div className="settings-group">
-                    <h3 className="settings-title">Appearance</h3>
-        
-                    <div className="toggle-row">
-                      <span>Theme</span>
-                      <select
-                        className="settings-select"
-                        value={settingsDraft.appearance?.theme || "system"}
-                        onChange={(e) => setSetting(["appearance", "theme"], e.target.value)}
-                      >
-                        <option value="system">System</option>
-                        <option value="light">Light</option>
-                        <option value="dark">Dark</option>
-                      </select>
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Reduce motion</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.appearance?.reduceMotion}
-                        onChange={(e) =>
-                          setSetting(["appearance", "reduceMotion"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>High contrast</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.appearance?.highContrast}
-                        onChange={(e) =>
-                          setSetting(["appearance", "highContrast"], e.target.checked)
-                        }
-                      />
-                    </div>
-                  </div>
-        
-                  {/* PREFERENCES */}
-                  <div className="settings-group">
-                    <h3 className="settings-title">Preferences</h3>
-        
-                    <div className="toggle-row">
-                      <span>Language</span>
-                      <select
-                        className="settings-select"
-                        value={settingsDraft.preferences?.language || "en"}
-                        onChange={(e) => setSetting(["preferences", "language"], e.target.value)}
-                      >
-                        <option value="en">English</option>
-                        <option value="zu">isiZulu</option>
-                        <option value="xh">isiXhosa</option>
-                        <option value="st">Sesotho</option>
-                        <option value="tn">Setswana</option>
-                        <option value="nso">Sepedi</option>
-                        <option value="af">Afrikaans</option>
-                      </select>
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Timezone</span>
-                      <input
-                        className="settings-input"
-                        type="text"
-                        value={settingsDraft.preferences?.timezone || ""}
-                        onChange={(e) =>
-                          setSetting(["preferences", "timezone"], e.target.value)
-                        }
-                        placeholder="e.g. Africa/Johannesburg"
-                      />
-                    </div>
-                  </div>
-        
-                  {/* EDITOR & AI */}
-                  <div className="settings-group">
-                    <h3 className="settings-title">Editor & AI</h3>
-        
-                    <div className="toggle-row">
-                      <span>Autosave</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.editor?.autosave}
-                        onChange={(e) => setSetting(["editor", "autosave"], e.target.checked)}
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Autosave interval (seconds)</span>
-                      <input
-                        className="settings-input"
-                        type="number"
-                        min={5}
-                        max={120}
-                        value={settingsDraft.editor?.autosaveIntervalSec ?? 10}
-                        onChange={(e) =>
-                          setSetting(["editor", "autosaveIntervalSec"], Number(e.target.value))
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Show grid</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.editor?.showGrid}
-                        onChange={(e) => setSetting(["editor", "showGrid"], e.target.checked)}
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Snap to grid</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.editor?.snapToGrid}
-                        onChange={(e) => setSetting(["editor", "snapToGrid"], e.target.checked)}
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>AI suggestions</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.editor?.aiSuggestions}
-                        onChange={(e) => setSetting(["editor", "aiSuggestions"], e.target.checked)}
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Auto-apply safe AI edits</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.editor?.aiAutoApplySafeEdits}
-                        onChange={(e) =>
-                          setSetting(["editor", "aiAutoApplySafeEdits"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Default AI model</span>
-                      <select
-                        className="settings-select"
-                        value={settingsDraft.editor?.defaultAiModel || "gpt-4.1"}
-                        onChange={(e) =>
-                          setSetting(["editor", "defaultAiModel"], e.target.value)
-                        }
-                      >
-                        <option value="gpt-4.1">GPT-4.1</option>
-                        <option value="gpt-4o-mini">GPT-4o mini</option>
-                        <option value="gpt-5">GPT-5</option>
-                      </select>
-                    </div>
-                  </div>
-        
-                  {/* NOTIFICATIONS */}
-                  <div className="settings-group">
-                    <h3 className="settings-title">Notifications</h3>
-        
-                    <h4 className="settings-subtitle">Email</h4>
-        
-                    <div className="toggle-row">
-                      <span>Product updates</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.notifications?.email?.productUpdates}
-                        onChange={(e) =>
-                          setSetting(["notifications", "email", "productUpdates"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Tips & tutorials</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.notifications?.email?.tipsAndTutorials}
-                        onChange={(e) =>
-                          setSetting(["notifications", "email", "tipsAndTutorials"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Publish status</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.notifications?.email?.publishStatus}
-                        onChange={(e) =>
-                          setSetting(["notifications", "email", "publishStatus"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Billing</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.notifications?.email?.billing}
-                        onChange={(e) =>
-                          setSetting(["notifications", "email", "billing"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Security alerts</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.notifications?.email?.securityAlerts}
-                        onChange={(e) =>
-                          setSetting(["notifications", "email", "securityAlerts"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <h4 className="settings-subtitle">In-app</h4>
-        
-                    <div className="toggle-row">
-                      <span>Product updates</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.notifications?.inApp?.productUpdates}
-                        onChange={(e) =>
-                          setSetting(["notifications", "inApp", "productUpdates"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Publish status</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.notifications?.inApp?.publishStatus}
-                        onChange={(e) =>
-                          setSetting(["notifications", "inApp", "publishStatus"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Billing</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.notifications?.inApp?.billing}
-                        onChange={(e) =>
-                          setSetting(["notifications", "inApp", "billing"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Security alerts</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.notifications?.inApp?.securityAlerts}
-                        onChange={(e) =>
-                          setSetting(["notifications", "inApp", "securityAlerts"], e.target.checked)
-                        }
-                      />
-                    </div>
-                  </div>
-        
-                  {/* PRIVACY */}
-                  <div className="settings-group">
-                    <h3 className="settings-title">Privacy</h3>
-        
-                    <div className="toggle-row">
-                      <span>Allow analytics</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.privacy?.analytics}
-                        onChange={(e) => setSetting(["privacy", "analytics"], e.target.checked)}
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Personalization</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.privacy?.personalization}
-                        onChange={(e) =>
-                          setSetting(["privacy", "personalization"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Crash reports</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.privacy?.crashReports}
-                        onChange={(e) => setSetting(["privacy", "crashReports"], e.target.checked)}
-                      />
-                    </div>
-                  </div>
-        
-                  {/* MARKETING CONSENTS */}
-                  <div className="settings-group">
-                    <h3 className="settings-title">Marketing consents</h3>
-        
-                    <div className="toggle-row">
-                      <span>Email marketing</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.marketingConsents?.email}
-                        onChange={(e) => setSetting(["marketingConsents", "email"], e.target.checked)}
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>SMS marketing</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.marketingConsents?.sms}
-                        onChange={(e) => setSetting(["marketingConsents", "sms"], e.target.checked)}
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>WhatsApp marketing</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.marketingConsents?.whatsapp}
-                        onChange={(e) =>
-                          setSetting(["marketingConsents", "whatsapp"], e.target.checked)
-                        }
-                      />
-                    </div>
-        
-                    <div className="toggle-row">
-                      <span>Partner offers</span>
-                      <input
-                        type="checkbox"
-                        checked={!!settingsDraft.marketingConsents?.partners}
-                        onChange={(e) =>
-                          setSetting(["marketingConsents", "partners"], e.target.checked)
-                        }
-                      />
-                    </div>
-                  </div>
-        
-                  {/* SAVE */}
-                  <button
-                    type="button"
-                    className="save-profile"
-                    onClick={handleSaveSettings}
-                    disabled={!hasSettingsChanges || settingsSaving}
-                  >
-                    {settingsSaving ? "Saving..." : "Save Settings"}
-                  </button>
-                </>
-              )}
+              <h2>Profile</h2>
+
+              <div className="profile-field">
+
+                {/* ✅ Controlled inputs (so we can save + detect changes) */}
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Display Name"
+                />
+
+                <input
+                  type="text"
+                  value={surname}
+                  onChange={(e) => setSurname(e.target.value)}
+                  placeholder="Surname"
+                />
+
+                <input
+                  type="text"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="Number"
+                />
+
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="username"
+                />
+
+                <textarea
+                  className="profile-bio-input"
+                  rows={4}
+                  placeholder="Tell us a little about yourself..."
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                />
+              </div>
+
+              <div className="profile-field">
+                <label>Email</label>
+                <input type="email" disabled value={userData?.email || ""} />
+              </div>
+
+              {/* ✅ Save Changes uses the SAME save function */}
+              <button
+                className="save-profile"
+                onClick={handleSaveProfile} // ✅ ADDED
+                disabled={avatarUploading || !hasChanges()} // ✅ ADDED
+              >
+                {avatarUploading ? "Saving..." : "Save Changes"}
+              </button>
             </div>
           );
-      
-      case "subscription":
-        return (
-          <Subscription />
-        );
 
-      case "security":
-        return (
-          <Security
-            userId={userId}
-            userData={userData}
-          />
-        );
-
-      default:
-        return null;
-    }
-  };
-
-  return (
-    <section className="profile-page-section">
-      <div className="profile-glass">
-        {/* SIDEBAR (DESKTOP) */}
-        <aside className="profile-sidebar">
-          <div className="profile-avatar">
-              <div className="profile-avatar-uploader">
-                <div className="avatar-wrap">
-                  <img
-                    className="avatar-img"
-                    src={avatarPreview || userData?.picture || "https://i.pravatar.cc/120"}
-                    alt="Profile"
-                  />
-
-                  {/* Edit icon button */}
-                  <button
-                    type="button"
-                    className="avatar-edit-btn"
-                    onClick={() => fileInputRef.current?.click()}
-                    aria-label="Change profile picture"
-                    title="Change picture"
-                  >
-                    <FaPen />
-                  </button>
-
-                  {/* Hidden file input */}
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePickAvatar}
-                    style={{ display: "none" }}
-                  />
-                </div>
-
-                {/* ✅ Save button (now saves avatar + everything) */}
-                {activeView !== "profile" && 
-                  (hasChanges() && (
+        case "settings":
+            return (
+              <div className="profile-view">
+                <h2>Settings</h2>
+          
+                {!settingsDraft ? (
+                  <p style={{ opacity: 0.7 }}>Loading settings...</p>
+                ) : (
+                  <>
+                    {settingsMsg && <div className="settings-msg">{settingsMsg}</div>}
+          
+                    {/* APPEARANCE */}
+                    <div className="settings-group">
+                      <h3 className="settings-title">Appearance</h3>
+          
+                      <div className="toggle-row">
+                        <span>Theme</span>
+                        <select
+                          className="settings-select"
+                          value={settingsDraft.appearance?.theme || "system"}
+                          onChange={(e) => setSetting(["appearance", "theme"], e.target.value)}
+                        >
+                          <option value="system">System</option>
+                          <option value="light">Light</option>
+                          <option value="dark">Dark</option>
+                        </select>
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Reduce motion</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.appearance?.reduceMotion}
+                          onChange={(e) =>
+                            setSetting(["appearance", "reduceMotion"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>High contrast</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.appearance?.highContrast}
+                          onChange={(e) =>
+                            setSetting(["appearance", "highContrast"], e.target.checked)
+                          }
+                        />
+                      </div>
+                    </div>
+          
+                    {/* PREFERENCES */}
+                    <div className="settings-group">
+                      <h3 className="settings-title">Preferences</h3>
+          
+                      <div className="toggle-row">
+                        <span>Language</span>
+                        <select
+                          className="settings-select"
+                          value={settingsDraft.preferences?.language || "en"}
+                          onChange={(e) => setSetting(["preferences", "language"], e.target.value)}
+                        >
+                          <option value="en">English</option>
+                          <option value="zu">isiZulu</option>
+                          <option value="xh">isiXhosa</option>
+                          <option value="st">Sesotho</option>
+                          <option value="tn">Setswana</option>
+                          <option value="nso">Sepedi</option>
+                          <option value="af">Afrikaans</option>
+                        </select>
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Timezone</span>
+                        <input
+                          className="settings-input"
+                          type="text"
+                          value={settingsDraft.preferences?.timezone || ""}
+                          onChange={(e) =>
+                            setSetting(["preferences", "timezone"], e.target.value)
+                          }
+                          placeholder="e.g. Africa/Johannesburg"
+                        />
+                      </div>
+                    </div>
+          
+                    {/* EDITOR & AI */}
+                    <div className="settings-group">
+                      <h3 className="settings-title">Editor & AI</h3>
+          
+                      <div className="toggle-row">
+                        <span>Autosave</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.editor?.autosave}
+                          onChange={(e) => setSetting(["editor", "autosave"], e.target.checked)}
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Autosave interval (seconds)</span>
+                        <input
+                          className="settings-input"
+                          type="number"
+                          min={5}
+                          max={120}
+                          value={settingsDraft.editor?.autosaveIntervalSec ?? 10}
+                          onChange={(e) =>
+                            setSetting(["editor", "autosaveIntervalSec"], Number(e.target.value))
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Show grid</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.editor?.showGrid}
+                          onChange={(e) => setSetting(["editor", "showGrid"], e.target.checked)}
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Snap to grid</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.editor?.snapToGrid}
+                          onChange={(e) => setSetting(["editor", "snapToGrid"], e.target.checked)}
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>AI suggestions</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.editor?.aiSuggestions}
+                          onChange={(e) => setSetting(["editor", "aiSuggestions"], e.target.checked)}
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Auto-apply safe AI edits</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.editor?.aiAutoApplySafeEdits}
+                          onChange={(e) =>
+                            setSetting(["editor", "aiAutoApplySafeEdits"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Default AI model</span>
+                        <select
+                          className="settings-select"
+                          value={settingsDraft.editor?.defaultAiModel || "gpt-4.1"}
+                          onChange={(e) =>
+                            setSetting(["editor", "defaultAiModel"], e.target.value)
+                          }
+                        >
+                          <option value="gpt-4.1">GPT-4.1</option>
+                          <option value="gpt-4o-mini">GPT-4o mini</option>
+                          <option value="gpt-5">GPT-5</option>
+                        </select>
+                      </div>
+                    </div>
+          
+                    {/* NOTIFICATIONS */}
+                    <div className="settings-group">
+                      <h3 className="settings-title">Notifications</h3>
+          
+                      <h4 className="settings-subtitle">Email</h4>
+          
+                      <div className="toggle-row">
+                        <span>Product updates</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.notifications?.email?.productUpdates}
+                          onChange={(e) =>
+                            setSetting(["notifications", "email", "productUpdates"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Tips & tutorials</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.notifications?.email?.tipsAndTutorials}
+                          onChange={(e) =>
+                            setSetting(["notifications", "email", "tipsAndTutorials"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Publish status</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.notifications?.email?.publishStatus}
+                          onChange={(e) =>
+                            setSetting(["notifications", "email", "publishStatus"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Billing</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.notifications?.email?.billing}
+                          onChange={(e) =>
+                            setSetting(["notifications", "email", "billing"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Security alerts</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.notifications?.email?.securityAlerts}
+                          onChange={(e) =>
+                            setSetting(["notifications", "email", "securityAlerts"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <h4 className="settings-subtitle">In-app</h4>
+          
+                      <div className="toggle-row">
+                        <span>Product updates</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.notifications?.inApp?.productUpdates}
+                          onChange={(e) =>
+                            setSetting(["notifications", "inApp", "productUpdates"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Publish status</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.notifications?.inApp?.publishStatus}
+                          onChange={(e) =>
+                            setSetting(["notifications", "inApp", "publishStatus"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Billing</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.notifications?.inApp?.billing}
+                          onChange={(e) =>
+                            setSetting(["notifications", "inApp", "billing"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Security alerts</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.notifications?.inApp?.securityAlerts}
+                          onChange={(e) =>
+                            setSetting(["notifications", "inApp", "securityAlerts"], e.target.checked)
+                          }
+                        />
+                      </div>
+                    </div>
+          
+                    {/* PRIVACY */}
+                    <div className="settings-group">
+                      <h3 className="settings-title">Privacy</h3>
+          
+                      <div className="toggle-row">
+                        <span>Allow analytics</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.privacy?.analytics}
+                          onChange={(e) => setSetting(["privacy", "analytics"], e.target.checked)}
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Personalization</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.privacy?.personalization}
+                          onChange={(e) =>
+                            setSetting(["privacy", "personalization"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Crash reports</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.privacy?.crashReports}
+                          onChange={(e) => setSetting(["privacy", "crashReports"], e.target.checked)}
+                        />
+                      </div>
+                    </div>
+          
+                    {/* MARKETING CONSENTS */}
+                    <div className="settings-group">
+                      <h3 className="settings-title">Marketing consents</h3>
+          
+                      <div className="toggle-row">
+                        <span>Email marketing</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.marketingConsents?.email}
+                          onChange={(e) => setSetting(["marketingConsents", "email"], e.target.checked)}
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>SMS marketing</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.marketingConsents?.sms}
+                          onChange={(e) => setSetting(["marketingConsents", "sms"], e.target.checked)}
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>WhatsApp marketing</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.marketingConsents?.whatsapp}
+                          onChange={(e) =>
+                            setSetting(["marketingConsents", "whatsapp"], e.target.checked)
+                          }
+                        />
+                      </div>
+          
+                      <div className="toggle-row">
+                        <span>Partner offers</span>
+                        <input
+                          type="checkbox"
+                          checked={!!settingsDraft.marketingConsents?.partners}
+                          onChange={(e) =>
+                            setSetting(["marketingConsents", "partners"], e.target.checked)
+                          }
+                        />
+                      </div>
+                    </div>
+          
+                    {/* SAVE */}
                     <button
                       type="button"
-                      className="avatar-save-btn"
-                      onClick={handleSaveProfile} // ✅ ADDED
-                      disabled={avatarUploading || !hasChanges()} // ✅ ADDED
+                      className="save-profile"
+                      onClick={handleSaveSettings}
+                      disabled={!hasSettingsChanges || settingsSaving}
                     >
-                      {avatarUploading ? "Saving..." : "Save"}
+                      {settingsSaving ? "Saving..." : "Save Settings"}
                     </button>
-                  ))
-                } 
+                  </>
+                )}
+              </div>
+            );
+        
+        case "subscription":
+          return (
+            <Subscription />
+          );
+
+        case "security":
+          return (
+            <Security
+              userId={userId}
+              userData={userData}
+            />
+          );
+
+        default:
+          return null;
+      }
+    };
+
+    return (
+      <section className="profile-page-section">
+        <div className="profile-glass">
+          {/* SIDEBAR (DESKTOP) */}
+          <aside className="profile-sidebar">
+            <div className="profile-avatar">
+                <div className="profile-avatar-uploader">
+                  <div className="avatar-wrap">
+                    <img
+                      className="avatar-img"
+                      src={avatarPreview || userData?.picture || "https://i.pravatar.cc/120"}
+                      alt="Profile"
+                    />
+
+                    {/* Edit icon button */}
+                    <button
+                      type="button"
+                      className="avatar-edit-btn"
+                      onClick={() => fileInputRef.current?.click()}
+                      aria-label="Change profile picture"
+                      title="Change picture"
+                    >
+                      <FaPen />
+                    </button>
+
+                    {/* Hidden file input */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePickAvatar}
+                      style={{ display: "none" }}
+                    />
+                  </div>
+
+                  {/* ✅ Save button (now saves avatar + everything) */}
+                  {activeView !== "profile" && 
+                    (hasChanges() && (
+                      <button
+                        type="button"
+                        className="avatar-save-btn"
+                        onClick={handleSaveProfile} // ✅ ADDED
+                        disabled={avatarUploading || !hasChanges()} // ✅ ADDED
+                      >
+                        {avatarUploading ? "Saving..." : "Save"}
+                      </button>
+                    ))
+                  } 
+              </div>
+              <div>
+                <h3>{userData?.name || "User"}</h3>
+                <p className="email">{userData?.email}</p>
+              </div>
+              <FaTimes className="mobile-close-profile" onClick={onClose} />
             </div>
-            <div>
-              <h3>{userData?.name || "User"}</h3>
-              <p className="email">{userData?.email}</p>
+
+            <nav className="profile-menu">
+              <button
+                className={activeView === "profile" ? "active" : ""}
+                onClick={() => setActiveView("profile")}
+              >
+                <FaUser /> Profile
+              </button>
+
+              <button
+                className={activeView === "settings" ? "active" : ""}
+                onClick={() => setActiveView("settings")}
+              >
+                <FaCog /> Settings
+              </button>
+
+              <button
+                className={activeView === "subscription" ? "active" : ""}
+                onClick={() => setActiveView("subscription")}
+              >
+                <FaCreditCard /> Subscription
+              </button>
+
+              <button
+                className={activeView === "security" ? "active" : ""}
+                onClick={() => setActiveView("security")}
+              >
+                <FaShieldAlt /> Security
+              </button>
+            </nav>
+          </aside>
+
+          {/* CONTENT */}
+          <main className="profile-content">
+            <FaTimes className="close-profile" onClick={onClose} />
+
+            {/* MOBILE NAV */}
+            <div className="profile-mobile-tabs">
+              <button
+                className={activeView === "profile" ? "active" : ""}
+                onClick={() => setActiveView("profile")}
+              >
+                <FaUser />
+                Profile
+              </button>
+
+              <button
+                className={activeView === "settings" ? "active" : ""}
+                onClick={() => setActiveView("settings")}
+              >
+                <FaCog />
+                Settings
+              </button>
+
+              <button
+                className={activeView === "subscription" ? "active" : ""}
+                onClick={() => setActiveView("subscription")}
+              >
+                <FaCreditCard />
+                Plan
+              </button>
+
+              <button
+                className={activeView === "security" ? "active" : ""}
+                onClick={() => setActiveView("security")}
+              >
+                <FaShieldAlt />
+                Security
+              </button>
             </div>
-            <FaTimes className="mobile-close-profile" onClick={onClose} />
-          </div>
 
-          <nav className="profile-menu">
-            <button
-              className={activeView === "profile" ? "active" : ""}
-              onClick={() => setActiveView("profile")}
-            >
-              <FaUser /> Profile
-            </button>
-
-            <button
-              className={activeView === "settings" ? "active" : ""}
-              onClick={() => setActiveView("settings")}
-            >
-              <FaCog /> Settings
-            </button>
-
-            <button
-              className={activeView === "subscription" ? "active" : ""}
-              onClick={() => setActiveView("subscription")}
-            >
-              <FaCreditCard /> Subscription
-            </button>
-
-            <button
-              className={activeView === "security" ? "active" : ""}
-              onClick={() => setActiveView("security")}
-            >
-              <FaShieldAlt /> Security
-            </button>
-          </nav>
-        </aside>
-
-        {/* CONTENT */}
-        <main className="profile-content">
-          <FaTimes className="close-profile" onClick={onClose} />
-
-          {/* MOBILE NAV */}
-          <div className="profile-mobile-tabs">
-            <button
-              className={activeView === "profile" ? "active" : ""}
-              onClick={() => setActiveView("profile")}
-            >
-              <FaUser />
-              Profile
-            </button>
-
-            <button
-              className={activeView === "settings" ? "active" : ""}
-              onClick={() => setActiveView("settings")}
-            >
-              <FaCog />
-              Settings
-            </button>
-
-            <button
-              className={activeView === "subscription" ? "active" : ""}
-              onClick={() => setActiveView("subscription")}
-            >
-              <FaCreditCard />
-              Plan
-            </button>
-
-            <button
-              className={activeView === "security" ? "active" : ""}
-              onClick={() => setActiveView("security")}
-            >
-              <FaShieldAlt />
-              Security
-            </button>
-          </div>
-
-          {renderView()}
-        </main>
-      </div>
-    </section>
-  );
+            {renderView()}
+          </main>
+        </div>
+      </section>
+    );
 };
 
 export default Profile;

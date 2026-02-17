@@ -8,6 +8,7 @@ firebase functions:secrets:set REACT_APP_FX_RATE_URL
 firebase functions:secrets:set REACT_APP_PAYSTACK_CALLBACK_URL
 firebase functions:secrets:set PAYSTACK_CALLBACK_URL
 firebase functions:secrets:set REACT_APP_VERIFY_PAYSTACK_URL
+firebase functions:secrets:set REACT_APP_RECAPTCHA_V3_SITE_KEY
 
 
 firebase functions:secrets:set PAYSTACK_SECRET_KEY

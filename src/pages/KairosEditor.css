@@ -1,0 +1,556 @@
+/* ROOT */
+.editor-root {
+    position: relative;
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+  
+  /* Same background vibe as Workspaces */
+  .editor-root::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: url("../assets/images/background-image.jpg");
+    background-size: cover;
+    background-position: center;
+    z-index: -1;
+  }
+  
+  /* Shared glass panel style */
+  .panel-glass {
+    border-right: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.2);
+    border-radius: 30px;
+    overflow: hidden;
+    height: calc(100dvh - 40px);
+    margin: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  
+  .panel-header h3 {
+    margin: 0;
+    color: #fff;
+  }
+  
+  .panel-close {
+    color: #fff;
+    height: 20px;
+    width: 20px;
+    cursor: pointer;
+    display: none; /* visible on mobile */
+  }
+  
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .panel-body::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .panel-footer {
+    padding: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  
+  /* Sticky top bar (mobile) */
+  .editor-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  
+    display: none; /* only mobile */
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  
+    padding: 10px;
+  
+    color: #fff;
+  }
+  
+  .editor-topbtn {
+    height: 50px;
+    width: 50px;
+    border-radius: 30px;
+    cursor: pointer;
+  
+    background: rgba(255, 255, 255, 0.794);
+    backdrop-filter: blur(20px);
+    border: 3px solid rgba(255, 255, 255, 0.743);
+    box-shadow: 0 0px 15px rgba(255, 79, 216, 0.25);
+  
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .editor-topbtn svg {
+    color: #000;
+    width: 18px;
+    height: 18px;
+  }
+  
+  .editor-title {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  
+    height: 50px;
+    border-radius: 30px;
+    padding: 0 14px;
+  
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(12px);
+  }
+  
+  .editor-title-text {
+    color: #fff;
+    font-weight: 700;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.25),
+      0 4px 12px rgba(0, 0, 0, 0.35),
+      0 0 18px rgba(255, 255, 255, 0.12);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 60vw;
+  }
+  
+  /* Layout columns */
+  .editor-left,
+  .editor-right {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: 320px;
+    z-index: 40;
+  }
+  
+  .editor-left {
+    left: 0;
+  }
+  
+  .editor-right {
+    right: 0;
+  }
+  
+  .editor-center {
+    position: relative;
+    height: 100dvh;
+    padding-left: 360px;
+    padding-right: 360px;
+  }
+  
+  /* Mobile overlay */
+  .editor-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(4px);
+    z-index: 35;
+  }
+  
+  /* Chatbox (same vibe as your textarea row) */
+  .chatbox {
+    display: flex;
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+  
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  
+    padding: 2px 2px 2px 16px;
+  }
+  
+  .chatbox-input {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    color: #fff;
+  
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0);
+    background: rgba(255, 255, 255, 0);
+    outline: none;
+  
+    resize: none;
+    overflow: hidden;
+    line-height: 1.4;
+  }
+  
+  .chatbox-input::placeholder {
+    color: rgba(255, 255, 255, 0.8);
+    font-style: italic;
+  }
+  
+  .chatbox-send {
+    height: 50px;
+    width: auto;
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    border-radius: 30px;
+    cursor: pointer;
+  
+    background: rgba(255, 255, 255, 0.794);
+    backdrop-filter: blur(20px);
+    border: 3px solid rgba(255, 255, 255, 0.743);
+    box-shadow: 0 0px 15px rgba(255, 79, 216, 0.25);
+  }
+  
+  .chatbox-send svg {
+    color: #000;
+  }
+  
+  .chatbox-send:hover {
+    background: rgba(255,255,255,0.3);
+    border-color: rgba(255,255,255,0.6);
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.22);
+  }
+  
+  /* Center content */
+  .renderer-shell {
+    height: 100%;
+    padding: 20px 20px 20px 20px;
+    overflow: hidden;
+  }
+  
+  .renderer-header {
+    margin-bottom: 12px;
+    color: #fff;
+  }
+  
+  .renderer-header h2 {
+    margin: 0 0 6px 0;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.25),
+      0 4px 12px rgba(0, 0, 0, 0.35),
+      0 0 18px rgba(255, 255, 255, 0.12);
+  }
+  
+  .renderer-subtext {
+    margin: 0;
+    opacity: 0.85;
+  }
+  
+  .renderer-canvas {
+    height: 55%;
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(10px);
+    overflow: auto;
+    padding: 16px;
+  
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .renderer-canvas::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .renderer-placeholder {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  
+  .placeholder-card {
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(0, 0, 0, 0.18);
+    padding: 18px;
+    color: #fff;
+  }
+  
+  .placeholder-card h3 {
+    margin: 0 0 8px 0;
+  }
+  
+  .placeholder-card p {
+    margin: 0;
+    opacity: 0.9;
+  }
+  
+  .placeholder-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  
+  .pill {
+    padding: 10px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  
+  .pill.small {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  
+  .placeholder-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  
+  .placeholder-tile {
+    height: 90px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+  }
+  
+  .messages-peek {
+    margin-top: 14px;
+    height: calc(45% - 14px);
+    border-radius: 30px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .messages-peek h3 {
+    margin: 0;
+    padding: 14px 16px;
+    color: #fff;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  
+  .messages-list {
+    padding: 12px;
+    overflow: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .messages-list::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .msg {
+    border-radius: 18px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+  }
+  
+  .msg-user {
+    background: rgba(124, 92, 255, 0.16);
+  }
+  
+  .msg-ai {
+    background: rgba(41, 182, 255, 0.14);
+  }
+  
+  .msg-meta {
+    opacity: 0.8;
+    font-size: 12px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  
+  .msg-text {
+    white-space: pre-wrap;
+    line-height: 1.4;
+  }
+  
+  .muted {
+    opacity: 0.75;
+    color: #fff;
+  }
+  
+  /* Settings cards */
+  .settings-card {
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(0, 0, 0, 0.16);
+    padding: 14px;
+    margin-bottom: 12px;
+    color: #fff;
+  }
+  
+  .settings-card h4 {
+    margin: 0 0 10px 0;
+  }
+  
+  .kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.18);
+  }
+  .kv:last-child {
+    border-bottom: none;
+  }
+  
+  .kv-value {
+    font-weight: 700;
+    text-align: right;
+  }
+  
+  /* Buttons */
+  .primary-btn {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.50);
+    font-weight: 800;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(110deg, #ff4fd8 0%, #7c5cff 45%, #29b6ff 100%);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+    margin-top: 10px;
+  }
+  
+  .primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(124, 92, 255, 0.45);
+    opacity: 0.95;
+  }
+  
+  .ghost-btn {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    cursor: pointer;
+    color: #fff;
+    margin-top: 10px;
+  }
+  
+  .ghost-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(41, 182, 255, 0.25);
+  }
+  
+  /* Gradient text copied from your style */
+  .gradient-text {
+    background: linear-gradient(110deg, #ff4fd8 0%, #7c5cff 45%, #29b6ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.25),
+      0 4px 12px rgba(0, 0, 0, 0.35),
+      0 0 18px rgba(255, 255, 255, 0.12);
+  }
+  
+  /* =========================
+     MOBILE
+     ========================= */
+  @media (max-width: 767px) {
+    .editor-topbar {
+      display: flex;
+    }
+  
+    .panel-close {
+      display: block;
+    }
+  
+    .editor-left,
+    .editor-right {
+      width: 300px;
+      top: 0;
+      bottom: 0;
+      z-index: 45;
+      transition: transform 0.35s ease;
+    }
+  
+    .editor-left {
+      transform: translateX(-110%);
+    }
+    .editor-left.open {
+      transform: translateX(0);
+    }
+  
+    .editor-right {
+      transform: translateX(110%);
+    }
+    .editor-right.open {
+      transform: translateX(0);
+    }
+  
+    /* Center becomes full width, and scroll goes under sticky UI */
+    .editor-center {
+      padding-left: 0;
+      padding-right: 0;
+      height: 100dvh;
+    }
+  
+    /* Chat should sit ABOVE renderer, sticky under top bar */
+    .mobile-chatbar {
+      position: sticky;
+      top: 70px; /* under top bar */
+      z-index: 25;
+      padding: 10px;
+    }
+  
+    /* On desktop we use left panel chat; on mobile we use this one */
+    .panel-footer {
+      display: none;
+    }
+  
+    /* Ensure renderer is scrollable */
+    .renderer-shell {
+      padding: 10px;
+    }
+  
+    .renderer-canvas {
+      height: 52%;
+    }
+  
+    .panel-glass {
+      height: calc(100dvh - 20px);
+      margin: 10px;
+    }
+  }
+  
+  /* =========================
+     DESKTOP
+     ========================= */
+  @media (min-width: 768px) {
+    .editor-overlay {
+      display: none;
+    }
+  
+    .mobile-chatbar {
+      display: none;
+    }
+  }
+  

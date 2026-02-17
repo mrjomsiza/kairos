@@ -4,89 +4,48 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /******************************
-     * CLIENT PROJECT (Existing)
+     * PUBLIC: Client Web Messages (Existing)
+     * Used for public website form submissions etc.
      ******************************/
     match /WebMessages/{messageId} {
-      allow read, write: if true;
+      allow read, write: if true; // public
     }
 
     /******************************
-     * USER PROFILES
+     * USERS
+     * Keep simple: any logged-in user can read/write user docs.
+     * (You can tighten to uid-only later.)
      ******************************/
     match /users/{uid} {
-      allow read, write: if request.auth != null
-                         && request.auth.uid == uid;
-      
-      match /settings/{docId} {
-        allow read, write: if request.auth != null
+      allow read, write: if request.auth != null;
 
-                           && request.auth.uid == uid;
+      match /settings/{docId} {
+        allow read, write: if request.auth != null;
       }
     }
 
     /******************************
      * WEBSITE BUILDER
+     * Simple mode: any logged-in user can create/read/update/delete
+     * anything under workspaces.
      ******************************/
-    match /workspaces/{userId} {
-
-      // Workspace access
-      allow read: if request.auth != null
-                  && request.auth.uid == userId;
-
-      allow create: if request.auth != null
-                    && request.auth.uid == userId
-                    && request.resource.data.userId == request.auth.uid;
-
-      allow update, delete: if request.auth != null
-                            && request.auth.uid == userId
-                            && resource.data.userId == request.auth.uid;
+    match /workspaces/{workspaceId} {
+      allow read, create, update, delete: if request.auth != null;
 
       /******************************
-       * WEBSITES
+       * Everything nested under a workspace:
+       * websites, assets, pages, webSettings, conversations, actions, etc.
        ******************************/
-      match /websites/{websiteId} {
+      match /{documentPath=**} {
+        allow read, create, update, delete: if request.auth != null;
+      }
 
-        // Website CRUD
-        allow read, create, update, delete:
-          if request.auth != null
-          && request.auth.uid == userId;
-
-        /******************************
-         * WEBSITE SETTINGS
-         ******************************/
-        match /websiteSettings/{docId} {
-          allow read, write:
-            if request.auth != null
-            && request.auth.uid == userId;
-        }
-
-        /******************************
-         * PAGES
-         ******************************/
-        match /pages/{pageId} {
-          allow read, write:
-            if request.auth != null
-            && request.auth.uid == userId;
-        }
-
-        /******************************
-         * MESSAGES
-         ******************************/
-        match /messages/{messageId} {
-          allow read:
-            if request.auth != null
-            && request.auth.uid == userId;
-          allow write: if true;
-        }
-        
-        /******************************
-         * ASSETS
-         ******************************/
-        match /assets/{assetsId} {
-          allow read, write:
-            if request.auth != null
-            && request.auth.uid == userId;
-        }
+      /******************************
+       * PUBLIC: Website Form Submissions
+       * workspaces/{workspaceId}/websites/{websiteId}/messages/{messageId}
+       ******************************/
+      match /websites/{websiteId}/messages/{messageId} {
+        allow read, write: if true; // public
       }
     }
   }

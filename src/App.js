@@ -22,6 +22,7 @@ import PaymentOutcome from './pages/PaymentOutcome';
 import BuyCredits from "./pages/BuyCredits";
 import CreditsPurchaseOutcome from './pages/CreditsPurchaseOutcome';
 import UpgradePaymentOutcome from './pages/UpgradePaymentOutcome';
+import KairosEditor from './pages/KairosEditor';
 
 
 const App = () => {
@@ -29,32 +30,15 @@ const App = () => {
     <BrowserRouter>
       <AuthProvider>
           <Routes>
-            {/* Public Route: The login page */}
             <Route path="/" element={<Home />} />
-            {/* Privacy Policy */}
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
-            {/* Terms and Conditions */}
             <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
-      
-            {/* Refund Policy */}
             <Route path="/refund-policy" element={<RefundPolicy />} />
-      
-            {/* Subscription Policy */}
             <Route path="/subscription-policy" element={<SubscriptionPolicy />} />
-      
-            {/* Subscription Policy */}
             <Route path="/cookie-policy" element={<CookiePolicy />} />
-      
-            {/* Subscription Policy */}
             <Route path="/ai-use-policy" element={<AIUseAndContentPolicy />} />
-      
-            {/* Subscription Policy */}
             <Route path="/acceptable-use-policy" element={<AcceptableUsePolicy />} />
-      
-            {/* Subscription Policy */}
             <Route path="/pricing" element={<Pricing />} />
-      
-            {/* Subscription Policy */}
             <Route path="/authentication" element={<Authentication />} />
             <Route path="/choose-plan" element={<ChoosePlan />} />
             <Route path="/checkout" element={<Checkout />} />
@@ -64,6 +48,7 @@ const App = () => {
             <Route path="/buy-credits" element={<BuyCredits />} />
             <Route path="/credits-purchase-outcome" element={<CreditsPurchaseOutcome />} />
             <Route path="/upgrade-payment-outcome" element={<UpgradePaymentOutcome />} />
+            <Route path="/websites/:websiteId" element={<KairosEditor />} />
             {/* Protected Route: The workspaces page */}
             <Route
               path="/workspace"

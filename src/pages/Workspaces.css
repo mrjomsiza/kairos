@@ -42,11 +42,18 @@ body * {
     position: fixed;
     top: 0;
     left: 0;
+    bottom: 0;
     width: 300px;
-    height: 100dvh;
+    /* height: 100dvh; */
     z-index: 100;
     transform: none;
     transition: none;
+    border-radius: 30px;
+    margin: 20px;
+  }
+
+  .top-right {
+    display: none;
   }
 
   /* Hide the close icon on desktop */
@@ -55,10 +62,10 @@ body * {
   }
 
   /* Shift the app content to the right */
-  .top-bar {
-    left: 300px;
-    width: calc(100% - 300px);
-  }
+  /* .top-bar {
+    left: 340px;
+    width: calc(100% - 340px);
+  } */
 
   .home-section {
     position: absolute;
@@ -74,8 +81,8 @@ body * {
     z-index: 0;
     padding-bottom: 0px;
     bottom: 0;
-    width: calc(100%-300px);
-    left: 300px;
+    width: calc(100%-340px);
+    left: 340px;
   }
 }
 
@@ -188,6 +195,9 @@ body * {
     flex-direction: column;
     justify-content: space-between;
     overflow: hidden;
+    margin: 10px;
+    margin-bottom: 30px;
+    border-radius: 30px;
   }
 
   .drawer-actions {
@@ -388,13 +398,14 @@ body * {
     justify-content: center;
     align-items: stretch;
     padding: 5px;
-    border-top-left-radius: 10px;
-    border-top-right-radius: 10px;
+    border-top-left-radius: 30px;
+    border-top-right-radius: 30px;
     border: 1px solid rgba(255, 255, 255, 0.3);
     background: rgba(255, 255, 255, 0.15);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     gap: 5px;
+    padding-top: 10px;
   }
 
   .credits-row {
@@ -483,7 +494,8 @@ body * {
     display: none;
   }
 
-  .top-right {
+  @media (max-width: 768px) {
+    .top-right {
     height: 50px;
     width: fit-content;
     display: flex;
@@ -497,6 +509,7 @@ body * {
     padding-right: 3px;
     padding-left: 3px;
   }
+}
 
   .avatar {
     border-radius: 50px;

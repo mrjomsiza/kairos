@@ -1,0 +1,55 @@
+.kairos-button {
+    /* Defaults (used if JSX doesn't provide vars) */
+    --btn-bg: #2563eb;
+    --btn-bg-hover: #1e40af;
+    --btn-text: #ffffff;
+    --btn-radius: 12px;
+    --btn-px: 16px;
+    --btn-py: 10px;
+    --btn-font-size: 14px;
+    --btn-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  
+    padding: var(--btn-py) var(--btn-px);
+    border-radius: var(--btn-radius);
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    box-shadow: var(--btn-shadow);
+  
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: var(--btn-font-size);
+    line-height: 1;
+    user-select: none;
+  
+    transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  }
+  
+  .kairos-button:hover {
+    background: var(--btn-bg-hover);
+    transform: translateY(-1px);
+  }
+  
+  .kairos-button:active {
+    transform: translateY(0px);
+  }
+  
+  .kairos-button:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, 0.35);
+    outline-offset: 2px;
+  }
+  
+  /* Example responsive rule (same for editor + publish) */
+  @media (max-width: 640px) {
+    .kairos-button {
+      /* You can make button slightly larger on mobile by default */
+      --btn-px: 18px;
+      --btn-py: 12px;
+    }
+  }
+  

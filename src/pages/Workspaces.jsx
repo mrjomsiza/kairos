@@ -9,6 +9,8 @@ import React from "react";
 import { db, auth } from "../firebase";
 import { signOut } from "firebase/auth";
 import BuyCredits from "./BuyCredits";
+import { generateWebsiteInfo } from "../websiteGenerator";
+import { createWebsite } from '../firebaseHelpers';
 
 const Workspaces = () => {
   const { currentUser } = useAuth(); // use standard 'user' from AuthContext
@@ -25,6 +27,7 @@ const Workspaces = () => {
   const dropdownRef = useRef();
   const textareaRef = useRef(null);
   const [userSettings, setUserSettings] = useState(null);
+  const [working, setWorking] = useState();
 
   const handleInput = () => {
     const textarea = textareaRef.current;
@@ -60,6 +63,51 @@ const Workspaces = () => {
       });
     } catch (error) {
       console.error("Failed to update settings:", error);
+    }
+  };
+
+  const handleSend = async () => {
+    console.clear();
+    console.log("[handleSend] clicked");
+    console.log("[handleSend] websiteDesc:", websiteDesc);
+  
+    setWorking(true);
+  
+    try {
+      const meta = await generateWebsiteInfo(websiteDesc);
+  
+      console.log("[handleSend] ✅ meta returned:", meta);
+  
+      // If meta is a string, parse it
+      const safeMeta = typeof meta === "string" ? JSON.parse(meta) : meta;
+      const websiteName = safeMeta.websiteName;
+      const websiteDescription = safeMeta.websiteDescription;
+      const friendlyResponse = safeMeta.friendlyResponse?.trim() || `Hey — I have set up a website called "${meta.websiteName}". I’ll set it up now and we can edit it together.`;
+      const conversationType = "setup";
+      console.log(userId);
+      console.log(websiteName);
+      console.log(websiteDescription);
+      console.log(friendlyResponse);
+      console.log(websiteDesc);
+  
+      // Store in state (example)
+      const result = await createWebsite ({userId, websiteName, websiteDescription, friendlyResponse, websiteDesc, conversationType});
+
+      if (result.success) {
+        console.log("Website created:", result.userId);
+        // optional: navigate to editor
+      } else {
+        console.error(result.error);
+      }
+  
+      console.log("[handleSend] ✅ state set");
+      console.log(working);
+    } catch (error) {
+      console.error("[handleSend] ❌ AI ERROR (raw):", error);
+    } finally {
+      setWorking(false);
+      setWebsiteDesc("");
+      console.log("[handleSend] done");
     }
   };
 
@@ -174,7 +222,6 @@ const Workspaces = () => {
               navigate("/buy-credits", {replace: true})
             }}
           >
-            <p>More Credits</p>
             <FaPlus className="add-icon" />
           </button>
 
@@ -255,7 +302,9 @@ const Workspaces = () => {
                 ref={textareaRef}
               />
 
-              <button className="send-icon">
+              <button className="send-icon"
+                onClick={handleSend}
+              >
                 <FaPaperPlane />
               </button>
             </div>
@@ -305,7 +354,10 @@ const Workspaces = () => {
             ) : (
               websites.map((site) => (
                 <li key={site.id}>
-                  <button className="website">
+                  <button
+                    className="website"
+                    onClick={() => navigate(`/workspaces/${userId}/websites/${site.id}`)}
+                  >
                     {site.name}
                     <FaChevronRight className="arrow-icon" />
                   </button>
@@ -319,7 +371,7 @@ const Workspaces = () => {
           <div className="credits-row">
             <h3>{userData?.credits} Credits</h3>
             <button
-              className="buy-credits"
+              className="buy-credits-button"
               onClick={() => {
                 navigate("/buy-credits", {replace: true})
               }}

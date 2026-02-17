@@ -48,7 +48,7 @@ const App = () => {
             <Route path="/buy-credits" element={<BuyCredits />} />
             <Route path="/credits-purchase-outcome" element={<CreditsPurchaseOutcome />} />
             <Route path="/upgrade-payment-outcome" element={<UpgradePaymentOutcome />} />
-            <Route path="/websites/:websiteId" element={<KairosEditor />} />
+            <Route path="/kairos" element={<KairosEditor />} />
             {/* Protected Route: The workspaces page */}
             <Route
               path="/workspace"

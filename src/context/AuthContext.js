@@ -256,6 +256,7 @@ export const AuthProvider = ({ children }) => {
       "/credits-purchase-outcome",
       "/kairos",
       "/websites",
+      "/kairos",
     ];
 
     const isAllowedRoute = ALLOW_ROUTES.some((p) => location.pathname.startsWith(p));

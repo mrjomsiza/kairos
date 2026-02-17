@@ -356,7 +356,7 @@ const Workspaces = () => {
                 <li key={site.id}>
                   <button
                     className="website"
-                    onClick={() => navigate(`/workspaces/${userId}/websites/${site.id}`)}
+                    onClick={() => navigate(`/kairos${userId}/website/${site.id}`)}
                   >
                     {site.name}
                     <FaChevronRight className="arrow-icon" />

@@ -68,8 +68,6 @@ const Workspaces = () => {
 
   const handleSend = async () => {
     console.clear();
-    console.log("[handleSend] clicked");
-    console.log("[handleSend] websiteDesc:", websiteDesc);
   
     setWorking(true);
   
@@ -83,7 +81,9 @@ const Workspaces = () => {
       const websiteName = safeMeta.websiteName;
       const websiteDescription = safeMeta.websiteDescription;
       const friendlyResponse = safeMeta.friendlyResponse?.trim() || `Hey — I have set up a website called "${meta.websiteName}". I’ll set it up now and we can edit it together.`;
-      const conversationType = "setup";
+      const userAction = safeMeta.userAction;
+      const kairosAction = safeMeta.kairosAction;
+      const messageType = "Setup";
       console.log(userId);
       console.log(websiteName);
       console.log(websiteDescription);
@@ -91,13 +91,22 @@ const Workspaces = () => {
       console.log(websiteDesc);
   
       // Store in state (example)
-      const result = await createWebsite ({userId, websiteName, websiteDescription, friendlyResponse, websiteDesc, conversationType});
-
-      if (result.success) {
-        console.log("Website created:", result.userId);
-        // optional: navigate to editor
-      } else {
-        console.error(result.error);
+      const createdWebsite = await createWebsite({
+        userId,
+        websiteName,
+        websiteDescription,
+        friendlyResponse,
+        websiteDesc,
+        messageType,
+        userAction,
+        kairosAction
+      });
+      
+      if (createdWebsite.success) {
+        const websiteId = createdWebsite.newWebsiteId;
+        setWorking(false);
+        setWebsiteDesc("");
+        navigate(`/kairos/${websiteId}`)
       }
   
       console.log("[handleSend] ✅ state set");
@@ -105,8 +114,6 @@ const Workspaces = () => {
     } catch (error) {
       console.error("[handleSend] ❌ AI ERROR (raw):", error);
     } finally {
-      setWorking(false);
-      setWebsiteDesc("");
       console.log("[handleSend] done");
     }
   };
@@ -244,7 +251,7 @@ const Workspaces = () => {
 
       <section className="home-section">
         <div className="intro-text-box">
-          {userSettings?.marketingPrompt && 
+          {userSettings?.marketingPrompt && !working && 
             <div className="marketing-prompt">
                 Receive updates?
                 <button onClick={() =>
@@ -276,17 +283,31 @@ const Workspaces = () => {
                 />
             </div>
           }
-          <h1>
-            Welcome, <span className="gradient-text">{userData?.name}</span>
-          </h1>
-          <h2>
-            Tell <span className="gradient-text">Kairos</span> what you want to build.
-          </h2>
+          {!working && 
+          <>
+            <h1>
+              Welcome, <span className="gradient-text">{userData?.name}</span>
+            </h1>
+            <h2>
+              Tell <span className="gradient-text">Kairos</span> what you want to build.
+            </h2>
+          </>
+          }
+          {working && 
+          <>
+            <h1>
+              <span className="gradient-text">Kairos</span> is working.
+            </h1>
+            <h2>
+              <span className="gradient-text">You'll</span> be redirected shortly.
+            </h2>
+          </>
+          }
         </div>
 
         <div className="kairos-chat-section">
           <div className="kairos-chat-section-row">
-            <div className="chat-add" ref={dropdownRef} onClick={() => setMore(prev => !prev)}>
+            <div className="chat-add" ref={dropdownRef}>
               <FaPlus className="chat-add-icon" />
             </div>
 
@@ -300,10 +321,12 @@ const Workspaces = () => {
                 onChange={(e) => setWebsiteDesc(e.target.value)}
                 onInput={handleInput}
                 ref={textareaRef}
+                disabled={working}
               />
 
               <button className="send-icon"
                 onClick={handleSend}
+                disabled={working}
               >
                 <FaPaperPlane />
               </button>
@@ -356,7 +379,7 @@ const Workspaces = () => {
                 <li key={site.id}>
                   <button
                     className="website"
-                    onClick={() => navigate(`/kairos${userId}/website/${site.id}`)}
+                    onClick={() => navigate(`/kairos/${site.id}`)}
                   >
                     {site.name}
                     <FaChevronRight className="arrow-icon" />

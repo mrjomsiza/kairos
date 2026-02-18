@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { generateOnePage } from "../pageGenerator";
+import { saveGeneratedPage } from "../firebaseHelpers";
+import HtmlPreview from "../components/HtmlPreview";
 import {
   collection,
   doc,
@@ -13,7 +16,7 @@ import { db } from "../firebase";
 import "./KairosEditor.css";
 
 const KairosEditor = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, userData } = useAuth();
   const navigate = useNavigate();
   const { websiteId } = useParams();
 
@@ -24,21 +27,22 @@ const KairosEditor = () => {
   const [rightOpen, setRightOpen] = useState(false); // mobile drawer
   const [prompt, setPrompt] = useState("");
   const textareaRef = useRef(null);
+  const chatScrollRef = useRef(null);
+  const [pageHtml, setPageHtml] = useState("");
+  const [pageCss, setPageCss] = useState("");
+  const [generating, setGenerating] = useState(false);
 
   // Data
-  const [webSettings, setWebSettings] = useState(null);
-  const [conversations, setConversations] = useState([]);
-  const [activeConversationId, setActiveConversationId] = useState("setup"); // default
+  const [websiteSettings, setWebsiteSettings] = useState(null);
   const [messages, setMessages] = useState([]);
 
   // Derived
-  const websiteTitle = useMemo(() => {
+  const websiteName = useMemo(() => {
     return (
-      webSettings?.name ||
-      webSettings?.websiteName ||
+      websiteSettings?.name ||
       "Untitled Website"
     );
-  }, [webSettings]);
+  }, [websiteSettings]);
 
   const handleInput = () => {
     const t = textareaRef.current;
@@ -76,13 +80,13 @@ const KairosEditor = () => {
       "websites",
       websiteId,
       "websiteSettings",
-      "main"
+      "general"
     );
 
     const unsub = onSnapshot(
       settingsRef,
       (snap) => {
-        setWebSettings(snap.exists() ? snap.data() : null);
+        setWebsiteSettings(snap.exists() ? snap.data() : null);
       },
       (err) => console.error("webSettings listener error:", err)
     );
@@ -90,54 +94,11 @@ const KairosEditor = () => {
     return () => unsub();
   }, [userId, websiteId]);
 
-  // Load conversations list (docs under conversations/)
+  // Load messages for active conversation
   useEffect(() => {
     if (!userId || !websiteId) return;
 
-    const convCol = collection(
-      db,
-      "workspaces",
-      userId,
-      "websites",
-      websiteId,
-      "conversations"
-    );
-
-    const q = query(convCol, orderBy("createdAt", "desc"));
-
-    const unsub = onSnapshot(
-      q,
-      (snap) => {
-        const items = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setConversations(items);
-
-        // If active conversation doesn't exist anymore, fallback to first item
-        if (items.length > 0) {
-          const stillExists = items.some((c) => c.id === activeConversationId);
-          if (!stillExists) setActiveConversationId(items[0].id);
-        }
-      },
-      (err) => console.error("conversations listener error:", err)
-    );
-
-    return () => unsub();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId, websiteId]);
-
-  // Load messages for active conversation
-  useEffect(() => {
-    if (!userId || !websiteId || !activeConversationId) return;
-
-    const msgCol = collection(
-      db,
-      "workspaces",
-      userId,
-      "websites",
-      websiteId,
-      "conversations",
-      activeConversationId,
-      "messages"
-    );
+    const msgCol = collection(db,"workspaces",userId,"websites",websiteId,"messages");
 
     const q = query(msgCol, orderBy("createdAt", "asc"));
 
@@ -150,7 +111,13 @@ const KairosEditor = () => {
     );
 
     return () => unsub();
-  }, [userId, websiteId, activeConversationId]);
+  }, [userId, websiteId]);
+
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight; // jump to bottom on new messages
+  }, [messages]);
 
   const handleSend = async () => {
     // placeholder for next step: add message + call AI + create actions
@@ -158,6 +125,38 @@ const KairosEditor = () => {
     console.log("Send prompt:", prompt);
     setPrompt("");
     if (textareaRef.current) textareaRef.current.style.height = "auto";
+  };
+
+  const handleGeneratePage = async () => {
+    setGenerating(true);
+    try {
+      const chattingName = userData?.name || currentUser?.displayName || "";
+  
+      const page = await generateOnePage({
+        websiteName,
+        websiteDescription: websiteSettings?.description || "",
+        websiteDesc: prompt || "",
+        chattingName,
+      });
+  
+      // save to Firestore
+      await saveGeneratedPage({
+        userId,
+        websiteId,
+        pageId: "home",
+        pageTitle: page.pageTitle,
+        html: page.html,
+        css: page.css,
+      });
+  
+      // update UI now
+      setPageHtml(page.html);
+      setPageCss(page.css);
+    } catch (e) {
+      console.error("Generate page error:", e);
+    } finally {
+      setGenerating(false);
+    }
   };
 
   return (
@@ -176,7 +175,7 @@ const KairosEditor = () => {
         </button>
 
         <div className="editor-title">
-          <span className="editor-title-text">{websiteTitle}</span>
+          <span className="editor-title-text">{websiteName}</span>
         </div>
 
         <button
@@ -204,34 +203,21 @@ const KairosEditor = () => {
           </div>
 
           <div className="panel-body">
-            {conversations.length === 0 ? (
-              <div className="panel-empty">
-                <p>No conversations yet</p>
-              </div>
-            ) : (
-              <ul className="conversation-list">
-                {conversations.map((c) => {
-                  const label = c.title || c.conversationType || c.id;
-                  const active = c.id === activeConversationId;
-                  return (
-                    <li key={c.id}>
-                      <button
-                        className={`conversation-item ${active ? "active" : ""}`}
-                        onClick={() => {
-                          setActiveConversationId(c.id);
-                          setLeftOpen(false);
-                        }}
-                      >
-                        <span className="conversation-name">{label}</span>
-                        <span className="conversation-meta">
-                          {c.mode || ""}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+            {/* Chat viewer (scrolls, newest at bottom) */}
+            <div className="chat-viewer" ref={chatScrollRef}>
+              {messages.length === 0 ? (
+                <p className="muted">No messages yet.</p>
+              ) : (
+                messages.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`chat-msg ${m.senderType === "user" ? "chat-msg-user" : "chat-msg-ai"}`}
+                  >
+                    <div className="chat-msg-text">{m.message || m.text}</div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
 
           <div className="panel-footer">
@@ -240,7 +226,7 @@ const KairosEditor = () => {
                 ref={textareaRef}
                 className="chatbox-input"
                 rows={1}
-                placeholder="Ask Kairos..."
+                placeholder="Tell Kairos what you want to edit..."
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 onInput={handleInput}
@@ -261,7 +247,7 @@ const KairosEditor = () => {
             <textarea
               className="chatbox-input"
               rows={1}
-              placeholder="Ask Kairos..."
+              placeholder="Tell Kairos what you want to edit..."
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onInput={handleInput}
@@ -284,49 +270,17 @@ const KairosEditor = () => {
           </div>
 
           <div className="renderer-canvas">
-            {/* Placeholder renderer */}
-            <div className="renderer-placeholder">
-              <div className="placeholder-card">
-                <h3>{websiteTitle}</h3>
-                <p>{webSettings?.description || webSettings?.websiteDescription || "No description yet."}</p>
-
-                <div className="placeholder-row">
-                  <div className="pill">Responsive</div>
-                  <div className="pill">Live Preview</div>
-                  <div className="pill">Actions</div>
-                </div>
-              </div>
-
-              <div className="placeholder-grid">
-                <div className="placeholder-tile" />
-                <div className="placeholder-tile" />
-                <div className="placeholder-tile" />
-                <div className="placeholder-tile" />
-                <div className="placeholder-tile" />
-                <div className="placeholder-tile" />
-              </div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
+              <button className="primary-btn" onClick={handleGeneratePage} disabled={generating}>
+                {generating ? "Generating..." : "Generate 1-page site"}
+              </button>
+              <button className="ghost-btn" onClick={() => { setPageHtml(""); setPageCss(""); }}>
+                Clear preview
+              </button>
             </div>
-          </div>
 
-          {/* Optional: show current conversation messages preview */}
-          <div className="messages-peek">
-            <h3>Conversation: {activeConversationId}</h3>
-            <div className="messages-list">
-              {messages.length === 0 ? (
-                <p className="muted">No messages yet.</p>
-              ) : (
-                messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`msg ${m.senderType === "user" ? "msg-user" : "msg-ai"}`}
-                  >
-                    <div className="msg-meta">
-                      <span className="msg-sender">{m.senderType}</span>
-                    </div>
-                    <div className="msg-text">{m.text}</div>
-                  </div>
-                ))
-              )}
+            <div style={{ height: "70vh" }}>
+              <HtmlPreview html={pageHtml} css={pageCss} />
             </div>
           </div>
         </div>
@@ -345,7 +299,7 @@ const KairosEditor = () => {
               <h4>Website</h4>
               <div className="kv">
                 <span>Name</span>
-                <span className="kv-value">{websiteTitle}</span>
+                <span className="kv-value">{websiteName}</span>
               </div>
               <div className="kv">
                 <span>Status</span>

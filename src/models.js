@@ -8,8 +8,21 @@ const websiteSchema = Schema.object({
     websiteName: Schema.string(),
     websiteDescription: Schema.string(),
     friendlyResponse: Schema.string(),
+    userAction: Schema.string(),
+    kairosAction: Schema.string(),
   },
 });
+
+// JSON schema for a simple 1-page website
+export const onePageSchema = {
+  type: "object",
+  properties: {
+    pageTitle: { type: "string" },
+    css: { type: "string" },
+    html: { type: "string" },
+  },
+  required: ["pageTitle", "css", "html"],
+};
 
 // Export the model
 export const websiteMetaModel = getGenerativeModel(ai, {
@@ -17,5 +30,15 @@ export const websiteMetaModel = getGenerativeModel(ai, {
   generationConfig: {
     responseMimeType: "application/json",
     responseSchema: websiteSchema,
+  },
+});
+
+
+export const onePageModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash",
+  generationConfig: {
+    responseMimeType: "application/json",
+    responseSchema: onePageSchema,
+    temperature: 0.7,
   },
 });

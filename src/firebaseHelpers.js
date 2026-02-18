@@ -7,8 +7,7 @@ export const createWebsite = async ({
   websiteDescription,
   friendlyResponse,
   initialPromptText = "",
-  conversationType = "setup",
-}) => {
+  messageType, userAction, kairosAction}) => {
   try {
     const now = serverTimestamp();
 
@@ -29,107 +28,84 @@ export const createWebsite = async ({
 
     const newWebsiteId = websiteRef.id;
 
-    // 2️⃣ Create websiteSettings/main
+    // 2️⃣ Create websiteSettings/general
     await setDoc(
-      doc(db, "workspaces", userId, "websites", newWebsiteId, "websiteSettings", "main"),
+      doc(db, "workspaces", userId, "websites", newWebsiteId, "websiteSettings", "general"),
       {
         name: websiteName,
         description: websiteDescription,
-        friendlyResponse: friendlyResponse || "",
         createdAt: now,
         updatedAt: now,
         updatedBy: userId,
+        customDomain: "",
+        favicon: "",
+        previewDomain: "",
+        status: "draft",
+        websiteId: newWebsiteId,
+        workspaceId: userId,
       }
     );
 
     // 3️⃣ Create conversation doc INSIDE conversations collection ✅
 
-    const conversationId = (conversationType || "setup").trim();
+    await createMessage({ userId: userId, websiteId: newWebsiteId, messageType: messageType, who: "User", message: initialPromptText, action: userAction});
 
-    // create conversation doc with fixed id
+    await createMessage({ userId: userId, websiteId: newWebsiteId, messageType: messageType, who: "Kairos", message: friendlyResponse, action: kairosAction});
+
+    return { success: true, newWebsiteId };
+
+  } catch (error) {
+    console.error("createWebsite error:", error);
+    return { success: false, error };
+  }
+};
+
+
+export const createMessage = async ({ userId, websiteId, messageType, who, message, action }) => {
+  try {
+    const payload = {
+      messageType: messageType || "general",
+      sender: who,
+      senderId: who === "Kairos" ? "Kairos" : userId,
+      createdBy: who === "Kairos" ? "Kairos" : userId,
+      message: message?.trim() || "",
+      action: action,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    const ref = await addDoc(
+      collection(db, "workspaces", userId, "websites", websiteId, "messages"),
+      payload
+    );
+
+    return { success: true, messageId: ref.id };
+  } catch (error) {
+    console.log("Message Create", error);
+    return { success: false, error };
+  }
+};
+
+export const saveGeneratedPage = async ({ userId, websiteId, pageId = "home", pageTitle, html, css }) => {
+  try {
+    const ref = doc(db, "workspaces", userId, "websites", websiteId, "pages", pageId);
+
     await setDoc(
-      doc(db, "workspaces", userId, "websites", newWebsiteId, "conversations", conversationId),
+      ref,
       {
-        title: conversationId,
-        conversationType: conversationId,
-        createdBy: userId,
-        createdAt: now,
-        updatedAt: now,
-        mode: conversationId,
+        pageId,
+        pageTitle,
+        html,
+        css,
+        updatedAt: serverTimestamp(),
+        createdAt: serverTimestamp(), // fine for now; later you can only set on create
       },
       { merge: true }
     );
 
-    // 4️⃣ Add user message
-    if (initialPromptText?.trim()) {
-      await addDoc(
-        collection(
-          db,
-          "workspaces",
-          userId,
-          "websites",
-          newWebsiteId,
-          "conversations",
-          conversationId,
-          "messages"
-        ),
-        {
-          senderType: "user",
-          senderId: userId,
-          text: initialPromptText.trim(),
-          createdAt: now,
-          status: "final",
-        }
-      );
-    }
-
-    // 5️⃣ Add system message
-    const finalText =
-      (friendlyResponse ? friendlyResponse.trim() + "\n\n" : "") +
-      `Website created.\nName: ${websiteName}\nDescription: ${websiteDescription}`;
-
-      await addDoc(
-        collection(
-          db,
-          "workspaces",
-          userId,
-          "websites",
-          newWebsiteId,
-          "conversations",
-          conversationId,
-          "messages"
-        ),
-        {
-          senderType: "system",
-          senderId: "Kairos",
-          text: finalText,
-          createdAt: now,
-          status: "final",
-        }
-      );
-
-    // 6️⃣ Add action log
-    await addDoc(
-      collection(db, "workspaces", userId, "websites", newWebsiteId, "actions"),
-      {
-        type: "website_created",
-        createdBy: userId,
-        createdAt: now,
-        payload: {
-          websiteName,
-          websiteDescription,
-          friendlyResponse: friendlyResponse || "",
-        },
-        source: {
-          conversationId,
-          conversationType,
-        },
-      }
-    );
-
-    return { success: true, newWebsiteId, conversationId };
+    return { success: true, pageId };
   } catch (error) {
-    console.error("createWebsite error:", error);
+    console.error("saveGeneratedPage error:", error);
     return { success: false, error };
   }
 };

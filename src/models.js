@@ -24,6 +24,26 @@ export const onePageSchema = {
   required: ["pageTitle", "css", "html"],
 };
 
+export const editPageSchema = {
+  type: "object",
+  properties: {
+    css: { type: "string" },
+    html: { type: "string" },
+    friendlyResponse: { type: "string" },
+  },
+  required: ["css", "html", "friendlyResponse"],
+};
+
+
+
+
+
+
+
+
+
+
+
 // Export the model
 export const websiteMetaModel = getGenerativeModel(ai, {
   model: "gemini-2.5-flash-lite",
@@ -40,5 +60,14 @@ export const onePageModel = getGenerativeModel(ai, {
     responseMimeType: "application/json",
     responseSchema: onePageSchema,
     temperature: 0.7,
+  },
+});
+
+export const editPageModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash",
+  generationConfig: {
+    responseMimeType: "application/json",
+    responseSchema: editPageSchema,
+    temperature: 0.6,
   },
 });

@@ -26,7 +26,7 @@ export default function HtmlPreview({ html = "", css = "" }) {
   return (
     <iframe
       title="Kairos Preview"
-      style={{ width: "100%", height: "100%", border: "0", borderRadius: "24px" }}
+      style={{ width: "100%", height: "100%", border: "0" }}
       sandbox=""  // ✅ no scripts allowed
       srcDoc={srcDoc}
     />

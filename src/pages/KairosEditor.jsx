@@ -1,16 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { generateOnePage } from "../pageGenerator";
-import { saveGeneratedPage } from "../firebaseHelpers";
+import { saveGeneratedPage, createMessage, updateWebsitePage } from "../firebaseHelpers";
 import HtmlPreview from "../components/HtmlPreview";
-import {
-  collection,
-  doc,
-  onSnapshot,
-  orderBy,
-  query,
-} from "firebase/firestore";
-import { FaBars, FaCog, FaPaperPlane, FaTimesCircle } from "react-icons/fa";
+import { editWebsiteCommand } from "../kairosPageEditor";
+import {collection,doc,onSnapshot,orderBy,query} from "firebase/firestore";
+import { FaHome, FaComments, FaCog, FaPaperPlane, FaTimesCircle } from "react-icons/fa";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../firebase";
 import "./KairosEditor.css";
@@ -36,6 +31,24 @@ const KairosEditor = () => {
   const [websiteSettings, setWebsiteSettings] = useState(null);
   const [messages, setMessages] = useState([]);
 
+  // ✅ Put it HERE (inside the component)
+  const autoGenOnceRef = useRef(false);
+
+  const maybeAutoGenerate = ({ html, css }) => {
+    const isEmpty = !html?.trim() || !css?.trim();
+
+    if (!autoGenOnceRef.current && isEmpty) {
+      autoGenOnceRef.current = true;
+      handleGeneratePage({ auto: true });
+    }
+  };
+
+  const handleChatSend = async () => {
+    const isEmpty = !pageHtml?.trim() || !pageCss?.trim();
+    if (isEmpty) return handleGeneratePage({ auto: false });
+    return handleEditWebsite();
+  };
+
   // Derived
   const websiteName = useMemo(() => {
     return (
@@ -44,11 +57,10 @@ const KairosEditor = () => {
     );
   }, [websiteSettings]);
 
-  const handleInput = () => {
-    const t = textareaRef.current;
-    if (!t) return;
-    t.style.height = "auto";
-    t.style.height = t.scrollHeight + "px";
+  const autoResizeTextarea = (el) => {
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
   };
 
   // Close drawers on desktop resize
@@ -119,28 +131,64 @@ const KairosEditor = () => {
     el.scrollTop = el.scrollHeight; // jump to bottom on new messages
   }, [messages]);
 
-  const handleSend = async () => {
-    // placeholder for next step: add message + call AI + create actions
-    if (!prompt.trim()) return;
-    console.log("Send prompt:", prompt);
-    setPrompt("");
-    if (textareaRef.current) textareaRef.current.style.height = "auto";
-  };
+  useEffect(() => {
+    if (!userId || !websiteId) return;
+  
+    const pageRef = doc(db, "workspaces", userId, "websites", websiteId, "pages", "home");
+  
+    const unsub = onSnapshot(
+      pageRef,
+      async (snap) => {
+        if (!snap.exists()) {
+          // page doc doesn’t exist yet -> treat as empty
+          maybeAutoGenerate({ html: "", css: "" });
+          return;
+        }
+  
+        const data = snap.data() || {};
+        const html = data.html || "";
+        const css = data.css || "";
+  
+        setPageHtml(html);
+        setPageCss(css);
+  
+        maybeAutoGenerate({ html, css });
+      },
+      (err) => console.error("pages/home listener error:", err)
+    );
+  
+    return () => unsub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, websiteId]);
 
-  const handleGeneratePage = async () => {
+  const handleGeneratePage = async ({ auto = false } = {}) => {
+    if (generating) return; // prevent double clicks / duplicate auto runs
     setGenerating(true);
+  
     try {
+      // 1) show working indicator in chat
+      await createMessage({
+        userId,
+        websiteId,
+        messageType: "render",
+        who: "Kairos",
+        message: auto ? "Kairos is working… generating your first page preview." : "Kairos is working…",
+      });
+  
+      // 2) build the page
       const chattingName = userData?.name || currentUser?.displayName || "";
+      const websiteNameSafe = websiteName || websiteSettings?.name || "Website";
+      const websiteDescSafe = websiteSettings?.description || "";
   
       const page = await generateOnePage({
-        websiteName,
-        websiteDescription: websiteSettings?.description || "",
-        websiteDesc: prompt || "",
+        websiteName: websiteNameSafe,
+        websiteDescription: websiteDescSafe,
+        websiteDesc: prompt || websiteDescSafe,
         chattingName,
       });
   
-      // save to Firestore
-      await saveGeneratedPage({
+      // 3) save to Firestore
+      const saveRes = await saveGeneratedPage({
         userId,
         websiteId,
         pageId: "home",
@@ -149,11 +197,106 @@ const KairosEditor = () => {
         css: page.css,
       });
   
-      // update UI now
+      if (!saveRes.success) throw saveRes.error;
+  
+      // 4) update UI immediately (listener will also update)
       setPageHtml(page.html);
       setPageCss(page.css);
+  
+      // 5) confirmation message
+      await createMessage({
+        userId,
+        websiteId,
+        messageType: "render",
+        who: "Kairos",
+        message: "Done ✅ Your first page preview is ready. Tell me what to change.",
+      });
+  
     } catch (e) {
       console.error("Generate page error:", e);
+  
+      await createMessage({
+        userId,
+        websiteId,
+        messageType: "render",
+        who: "Kairos",
+        message: "Sorry — I couldn’t generate the page right now. Please try again.",
+      });
+  
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleEditWebsite = async () => {
+    const instruction = prompt?.trim();
+    if (!instruction) return;
+    if (!userId || !websiteId) return;
+  
+    // lock UI
+    setGenerating(true);
+  
+    try {
+      // 1) Save the user message
+      await createMessage({
+        userId,
+        websiteId,
+        messageType: "edit",
+        who: "User",
+        message: instruction,
+        action: instruction,
+      });
+  
+      // 3) Call AI with current HTML/CSS
+      const res = await editWebsiteCommand({
+        instruction,
+        currentHtml: pageHtml,
+        currentCss: pageCss,
+        websiteName: websiteName || websiteSettings?.name || "Website",
+      });
+  
+      // 4) Save updated HTML/CSS
+      const upd = await updateWebsitePage({
+        userId,
+        websiteId,
+        pageId: "home",
+        html: res.html,
+        css: res.css,
+      });
+  
+      if (!upd.success) throw upd.error;
+  
+      // 5) Update local state immediately (listener will also refresh)
+      setPageHtml(res.html);
+      setPageCss(res.css);
+  
+      // 6) Add final response message
+      await createMessage({
+        userId,
+        websiteId,
+        messageType: "edit",
+        who: "Kairos",
+        message: res.friendlyResponse || "Done ✅ I updated your website.",
+        action: "Edit",
+      });
+  
+      // 7) Clear textarea
+      setPrompt("");
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+      }
+  
+    } catch (error) {
+      console.error("handleEditWebsite error:", error);
+  
+      await createMessage({
+        userId,
+        websiteId,
+        messageType: "edit",
+        who: "Kairos",
+        message: "Sorry — I couldn’t apply that change right now. Please try again.",
+        action: "Error",
+      });
     } finally {
       setGenerating(false);
     }
@@ -171,7 +314,15 @@ const KairosEditor = () => {
           }}
           aria-label="Open conversations"
         >
-          <FaBars />
+          <FaComments />
+        </button>
+
+        <button
+          className="editor-topbtn"
+          onClick={() => navigate("/workspace")}
+          aria-label="Back to Workspaces"
+        >
+          <FaHome />
         </button>
 
         <div className="editor-title">
@@ -199,6 +350,14 @@ const KairosEditor = () => {
         <div className="panel-glass">
           <div className="panel-header">
             <h3>Conversations</h3>
+            <button
+              className="panel-home"
+              onClick={() => navigate("/workspace")}
+              aria-label="Back to Workspaces"
+              title="Back"
+            >
+              <FaHome />
+            </button>
             <FaTimesCircle className="panel-close" onClick={() => setLeftOpen(false)} />
           </div>
 
@@ -208,30 +367,105 @@ const KairosEditor = () => {
               {messages.length === 0 ? (
                 <p className="muted">No messages yet.</p>
               ) : (
-                messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`chat-msg ${m.senderType === "user" ? "chat-msg-user" : "chat-msg-ai"}`}
-                  >
-                    <div className="chat-msg-text">{m.message || m.text}</div>
+                messages.map((m) => {
+                  // Your DB currently stores: sender: "User" | "Kairos"
+                  // But your UI used senderType before. This makes it robust for both.
+                  const isUser =
+                    (m.senderType && m.senderType.toLowerCase() === "user") ||
+                    (m.sender && m.sender.toLowerCase() === "user");
+
+                  // Firestore timestamp -> JS Date
+                  const ts = m.createdAt?.toDate ? m.createdAt.toDate() : null;
+
+                  const timeLabel = ts
+                    ? ts.toLocaleString(undefined, {
+                        year: "numeric",
+                        month: "short",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : "";
+
+                  return (
+                    <div
+                      key={m.id}
+                      className={`chat-row ${isUser ? "is-user" : "is-ai"}`}
+                    >
+                      <div className={`chat-bubble ${isUser ? "bubble-user" : "bubble-ai"}`}>
+                        <div className="chat-msg-text">{m.message || m.text}</div>
+
+                        {/* timestamp */}
+                        <div className="chat-msg-time">
+                          {timeLabel}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+
+              {/* ✅ Working indicator shows under last message */}
+              {generating && (
+                <div className="chat-row is-ai">
+                  <div className="chat-working">
+                    <span className="dot" />
+                    <span className="dot" />
+                    <span className="dot" />
+                    <span className="chat-working-text">Kairos is working…</span>
                   </div>
-                ))
+                </div>
               )}
             </div>
           </div>
 
           <div className="panel-footer">
+            {/* ✅ Mobile last-message preview (only shows on small screens via CSS) */}
+            {messages?.length > 0 && (
+              <div className="mobile-last-msg">
+                <div className="mobile-last-msg-label">
+                  {(() => {
+                    const last = messages[messages.length - 1];
+                    const isUser =
+                      (last.senderType && last.senderType.toLowerCase() === "user") ||
+                      (last.sender && last.sender.toLowerCase() === "user");
+                    return isUser ? "You" : "Kairos";
+                  })()}
+                </div>
+
+                <div className="mobile-last-msg-text">
+                  {(() => {
+                    const last = messages[messages.length - 1];
+                    return (last.message || last.text || "").toString();
+                  })()}
+                </div>
+
+                {generating && (
+                  <div className="mobile-last-msg-working">Kairos is working…</div>
+                )}
+              </div>
+            )}
+
             <div className="chatbox">
               <textarea
                 ref={textareaRef}
                 className="chatbox-input"
                 rows={1}
-                placeholder="Tell Kairos what you want to edit..."
+                placeholder="Text to edit..."
                 value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onInput={handleInput}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                  autoResizeTextarea(e.target);
+                }}
+                onInput={(e) => autoResizeTextarea(e.target)}
+                disabled={generating}
               />
-              <button className="chatbox-send" onClick={handleSend} aria-label="Send">
+              <button
+                className="chatbox-send"
+                onClick={handleChatSend}
+                aria-label="Send"
+                disabled={generating}
+              >
                 <FaPaperPlane />
               </button>
             </div>
@@ -241,50 +475,52 @@ const KairosEditor = () => {
 
       {/* CENTER: Renderer */}
       <section className="editor-center">
-        {/* Chat area on mobile (must be above renderer) */}
-        <div className="mobile-chatbar">
-          <div className="chatbox">
-            <textarea
-              className="chatbox-input"
-              rows={1}
-              placeholder="Tell Kairos what you want to edit..."
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onInput={handleInput}
-              ref={textareaRef}
-            />
-            <button className="chatbox-send" onClick={handleSend} aria-label="Send">
-              <FaPaperPlane />
-            </button>
-          </div>
-        </div>
-
         <div className="renderer-shell">
-          <div className="renderer-header">
+          {/* <div className="renderer-header">
             <h2>
               <span className="gradient-text">Website</span> Preview
             </h2>
             <p className="renderer-subtext">
               This is your editor canvas. Next we’ll render pages/components here.
             </p>
-          </div>
+          </div> */}
 
           <div className="renderer-canvas">
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
+            {/* <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
               <button className="primary-btn" onClick={handleGeneratePage} disabled={generating}>
                 {generating ? "Generating..." : "Generate 1-page site"}
               </button>
               <button className="ghost-btn" onClick={() => { setPageHtml(""); setPageCss(""); }}>
                 Clear preview
               </button>
-            </div>
+            </div> */}
 
-            <div style={{ height: "70vh" }}>
-              <HtmlPreview html={pageHtml} css={pageCss} />
-            </div>
+            <HtmlPreview html={pageHtml} css={pageCss} />
           </div>
         </div>
       </section>
+
+      {/* Chat area on mobile (must be above renderer) */}
+      <div className="mobile-chatbar">
+        <div className="chatbox">
+          <textarea
+            ref={textareaRef}
+            className="chatbox-input"
+            rows={1}
+            placeholder="Text to edit..."
+            value={prompt}
+            onChange={(e) => {
+              setPrompt(e.target.value);
+              autoResizeTextarea(e.target);
+            }}
+            onInput={(e) => autoResizeTextarea(e.target)}
+            disabled={generating}
+          />
+          <button className="chatbox-send" onClick={handleChatSend} aria-label="Send">
+            <FaPaperPlane />
+          </button>
+        </div>
+      </div>
 
       {/* RIGHT: Settings + Publish (desktop fixed, mobile drawer) */}
       <aside className={`editor-right ${rightOpen ? "open" : ""}`}>

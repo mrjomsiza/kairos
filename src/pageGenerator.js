@@ -17,10 +17,9 @@ Constraints:
 - Return JSON only (pageTitle, css, html)
 - Do NOT include <script> tags.
 - No external libraries, no Tailwind, no Bootstrap.
-- No external images. If needed, use simple gradients or placeholder blocks.
+- Use images from online, free images.
 - Use modern, clean layout: hero, features, about, CTA, footer.
 - Mobile-friendly (use responsive CSS).
-- Use a tasteful gradient accent similar to: #ff4fd8, #7c5cff, #29b6ff.
 
 Context:
 User name: "${safeName}"

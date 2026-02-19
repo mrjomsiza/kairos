@@ -78,10 +78,34 @@ export const createMessage = async ({ userId, websiteId, messageType, who, messa
       collection(db, "workspaces", userId, "websites", websiteId, "messages"),
       payload
     );
-
+    console.log("Message created:", ref.id);
     return { success: true, messageId: ref.id };
   } catch (error) {
     console.log("Message Create", error);
+    return { success: false, error };
+  }
+};
+
+export const createNewWebsitePage = async ({ userId, websiteId, pageId = "home", pageTitle, html, css }) => {
+  try {
+    const ref = doc(db, "workspaces", userId, "websites", websiteId, "pages", pageId);
+
+    await setDoc(
+      ref,
+      {
+        pageId,
+        pageTitle,
+        html,
+        css,
+        updatedAt: serverTimestamp(),
+        createdAt: serverTimestamp(), // fine for now; later you can only set on create
+      },
+      { merge: true }
+    );
+
+    return { success: true, pageId };
+  } catch (error) {
+    console.error("saveGeneratedPage error:", error);
     return { success: false, error };
   }
 };
@@ -102,10 +126,32 @@ export const saveGeneratedPage = async ({ userId, websiteId, pageId = "home", pa
       },
       { merge: true }
     );
+    console.log("Website saved.");
 
     return { success: true, pageId };
   } catch (error) {
     console.error("saveGeneratedPage error:", error);
+    return { success: false, error };
+  }
+};
+
+export const updateWebsitePage = async ({ userId, websiteId, pageId = "home", html, css }) => {
+  try {
+    const ref = doc(db, "workspaces", userId, "websites", websiteId, "pages", pageId);
+
+    await setDoc(
+      ref,
+      {
+        html,
+        css,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+
+    return { success: true };
+  } catch (error) {
+    console.error("updatePage error:", error);
     return { success: false, error };
   }
 };

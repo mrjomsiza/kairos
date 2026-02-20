@@ -1,0 +1,21 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+  user-select: none;
+
+  transition: transform 220ms ease, box-shadow 220ms ease, opacity 220ms ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  opacity: 0.96;
+  box-shadow: 0 14px 30px rgba(124, 92, 255, 0.28);
+}
+
+.btn:active {
+  transform: translateY(0px);
+  opacity: 1;
+}

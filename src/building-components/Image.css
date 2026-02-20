@@ -1,0 +1,10 @@
+.image {
+    display: block;
+    transition: transform 200ms ease, opacity 200ms ease, box-shadow 200ms ease;
+  }
+  
+  .image:hover {
+    transform: translateY(-1px);
+    opacity: 0.98;
+    box-shadow: 0 10px 25px rgba(41, 182, 255, 0.18);
+  }

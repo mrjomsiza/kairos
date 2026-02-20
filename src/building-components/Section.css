@@ -1,0 +1,9 @@
+.section {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.section:hover {
+  transform: translateY(var(--hoverLift, 0px));
+  box-shadow: var(--hoverGlow, none);
+  border: var(--hoverBorder, inherit);
+}

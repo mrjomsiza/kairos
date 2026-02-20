@@ -357,10 +357,6 @@ const Workspaces = () => {
           </div>
 
           <nav className="drawer-nav">
-            <button className="new-website-button">
-              <p>New Website</p>
-              <FaPlus className="add-icon" onClick={() => setMore(false)} />
-            </button>
             <button>Showcases</button>
             <button>Published</button>
           </nav>

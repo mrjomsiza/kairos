@@ -1,14 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { generateOnePage } from "../pageGenerator";
+import { generateComponentTree } from "../kairosFunctions";
+import { renderNode } from "../renderNode";
 import { saveGeneratedPage, createMessage, updateWebsitePage } from "../firebaseHelpers";
-import HtmlPreview from "../components/HtmlPreview";
+
 import { editWebsiteCommand } from "../kairosPageEditor";
 import {collection,doc,onSnapshot,orderBy,query} from "firebase/firestore";
 import { FaHome, FaComments, FaCog, FaPaperPlane, FaTimesCircle } from "react-icons/fa";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../firebase";
 import "./KairosEditor.css";
+import { getUserIntent } from "../kairosFunctions";
 
 const KairosEditor = () => {
   const { currentUser, userData } = useAuth();
@@ -26,6 +29,7 @@ const KairosEditor = () => {
   const [pageHtml, setPageHtml] = useState("");
   const [pageCss, setPageCss] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [ pageTree, setPageTree ] = useState();
 
   // Data
   const [websiteSettings, setWebsiteSettings] = useState(null);
@@ -43,11 +47,18 @@ const KairosEditor = () => {
     }
   };
 
-  const handleChatSend = async () => {
-    const isEmpty = !pageHtml?.trim() || !pageCss?.trim();
-    if (isEmpty) return handleGeneratePage({ auto: false });
-    return handleEditWebsite();
-  };
+  const clearInput = () => {
+    setPrompt("");
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
+  }
+
+  // const handleChatSend = async () => {
+  //   const isEmpty = !pageHtml?.trim() || !pageCss?.trim();
+  //   if (isEmpty) return handleGeneratePage({ auto: false });
+  //   return handleEditWebsite();
+  // };
 
   // Derived
   const websiteName = useMemo(() => {
@@ -62,6 +73,64 @@ const KairosEditor = () => {
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   };
+
+  const detectUserIntent = async () => {
+      console.clear();
+    
+      setGenerating(true);
+    
+      try {
+        const meta = await getUserIntent(prompt, userData?.name);
+    
+        console.log("[handleSend] ✅ meta returned:", meta);
+    
+        // If meta is a string, parse it
+        const safeMeta = typeof meta === "string" ? JSON.parse(meta) : meta;
+        const userIntent = safeMeta.userIntent;
+        const friendlyResponse = safeMeta.friendlyResponse?.trim() || "Kairos can't do that yet";
+
+        if (userIntent === "Changing website description") {
+          console.log("User is changing website description");
+          console.log(friendlyResponse);
+          setGenerating(false);
+          setPrompt("");
+          if (textareaRef.current) {
+            textareaRef.current.style.height = "auto";
+          }
+        }
+
+        else if (userIntent === "Changing website name") {
+          console.log("User is changing the website name", userIntent);
+          console.log(friendlyResponse);
+          setGenerating(false);
+          clearInput();
+        }
+
+        else if (userIntent === "Editing website") {
+          setGenerating(true);
+          handleEditWebsite();
+          setGenerating(false);
+          setPrompt("");
+          if (textareaRef.current) {
+            textareaRef.current.style.height = "auto";
+          }
+        }
+
+        else {
+          console.log(userIntent)
+          setGenerating(false)
+          setPrompt("");
+          if (textareaRef.current) {
+            textareaRef.current.style.height = "auto";
+          }
+        }
+        
+      } catch (error) {
+        console.error("[handleSend] ❌ AI ERROR (raw):", error);
+      } finally {
+        console.log("[handleSend] done");
+      }
+    };
 
   // Close drawers on desktop resize
   useEffect(() => {
@@ -161,72 +230,58 @@ const KairosEditor = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, websiteId]);
 
-  const handleGeneratePage = async ({ auto = false } = {}) => {
-    if (generating) return; // prevent double clicks / duplicate auto runs
-    setGenerating(true);
-  
+  async function handleGeneratePage({ auto = false } = {}) {
     try {
-      // 1) show working indicator in chat
+      setGenerating(true);
+  
+      // show "Kairos working..." in UI (you already do this)
       await createMessage({
         userId,
         websiteId,
-        messageType: "render",
-        who: "Kairos",
-        message: auto ? "Kairos is working… generating your first page preview." : "Kairos is working…",
+        messageType: "edit",
+        senderType: "system",
+        message: auto ? "Kairos is generating your first page..." : "Okay — generating a fresh layout...",
       });
   
-      // 2) build the page
-      const chattingName = userData?.name || currentUser?.displayName || "";
-      const websiteNameSafe = websiteName || websiteSettings?.name || "Website";
-      const websiteDescSafe = websiteSettings?.description || "";
-  
-      const page = await generateOnePage({
-        websiteName: websiteNameSafe,
-        websiteDescription: websiteDescSafe,
-        websiteDesc: prompt || websiteDescSafe,
-        chattingName,
+      const tree = await generateComponentTree({
+        websiteName,
+        websiteDescription: websiteSettings?.description || "",
+        userRequest: auto ? "Generate an initial one-page website" : prompt,
       });
   
-      // 3) save to Firestore
-      const saveRes = await saveGeneratedPage({
+      // save to Firestore pages/home
+      await saveGeneratedPage({
         userId,
         websiteId,
         pageId: "home",
-        pageTitle: page.pageTitle,
-        html: page.html,
-        css: page.css,
+        pageName: "Home",
+        pageDescription: websiteSettings?.description || "",
+        tree,
       });
   
-      if (!saveRes.success) throw saveRes.error;
+      setPageTree(tree); // local render immediately
   
-      // 4) update UI immediately (listener will also update)
-      setPageHtml(page.html);
-      setPageCss(page.css);
-  
-      // 5) confirmation message
       await createMessage({
         userId,
         websiteId,
-        messageType: "render",
-        who: "Kairos",
-        message: "Done ✅ Your first page preview is ready. Tell me what to change.",
+        messageType: "edit",
+        senderType: "Kairos",
+        message: "Done ✅ I generated your first page. Tell me what to change.",
       });
-  
     } catch (e) {
-      console.error("Generate page error:", e);
-  
+      console.error(e);
       await createMessage({
         userId,
         websiteId,
-        messageType: "render",
-        who: "Kairos",
-        message: "Sorry — I couldn’t generate the page right now. Please try again.",
+        messageType: "edit",
+        senderType: "system",
+        message: "Sorry — I couldn’t generate the page. Please try again.",
       });
-  
     } finally {
       setGenerating(false);
+      setPrompt("");
     }
-  };
+  }
 
   const handleEditWebsite = async () => {
     const instruction = prompt?.trim();
@@ -292,7 +347,7 @@ const KairosEditor = () => {
       await createMessage({
         userId,
         websiteId,
-        messageType: "edit",
+        messageType: "Edit",
         who: "Kairos",
         message: "Sorry — I couldn’t apply that change right now. Please try again.",
         action: "Error",
@@ -462,7 +517,7 @@ const KairosEditor = () => {
               />
               <button
                 className="chatbox-send"
-                onClick={handleChatSend}
+                onClick={detectUserIntent}
                 aria-label="Send"
                 disabled={generating}
               >
@@ -476,27 +531,7 @@ const KairosEditor = () => {
       {/* CENTER: Renderer */}
       <section className="editor-center">
         <div className="renderer-shell">
-          {/* <div className="renderer-header">
-            <h2>
-              <span className="gradient-text">Website</span> Preview
-            </h2>
-            <p className="renderer-subtext">
-              This is your editor canvas. Next we’ll render pages/components here.
-            </p>
-          </div> */}
-
-          <div className="renderer-canvas">
-            {/* <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 12 }}>
-              <button className="primary-btn" onClick={handleGeneratePage} disabled={generating}>
-                {generating ? "Generating..." : "Generate 1-page site"}
-              </button>
-              <button className="ghost-btn" onClick={() => { setPageHtml(""); setPageCss(""); }}>
-                Clear preview
-              </button>
-            </div> */}
-
-            <HtmlPreview html={pageHtml} css={pageCss} />
-          </div>
+        {pageTree ? renderNode(pageTree) : <p>Generating...</p>}
         </div>
       </section>
 
@@ -516,7 +551,7 @@ const KairosEditor = () => {
             onInput={(e) => autoResizeTextarea(e.target)}
             disabled={generating}
           />
-          <button className="chatbox-send" onClick={handleChatSend} aria-label="Send">
+          <button className="chatbox-send" onClick={detectUserIntent} aria-label="Send">
             <FaPaperPlane />
           </button>
         </div>

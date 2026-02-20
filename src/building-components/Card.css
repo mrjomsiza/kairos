@@ -1,0 +1,30 @@
+.card {
+    color: #fff;
+    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  }
+  
+  .card:hover {
+    transform: translateY(var(--hoverLift, 0px));
+    box-shadow: var(--hoverGlow, none);
+    border: var(--hoverBorder, inherit);
+  }
+  
+  .card-head {
+    margin-bottom: 12px;
+  }
+  
+  .card-title {
+    margin: 0 0 6px 0;
+  }
+  
+  .card-subtitle {
+    margin: 0;
+    opacity: 0.85;
+    line-height: 1.35;
+  }
+  
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }

@@ -3,6 +3,15 @@ import { ai } from "./firebase";
 
 
 // Schema for structured output
+const detectUserIntentShema = Schema.object({
+  properties: {
+    userIntent: Schema.string(),
+    friendlyResponse: Schema.string(),
+  },
+});
+
+
+// Schema for structured output
 const websiteSchema = Schema.object({
   properties: {
     websiteName: Schema.string(),
@@ -43,6 +52,15 @@ export const editPageSchema = {
 
 
 
+
+// Tell what the user wants to do.
+export const userIntentModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash-lite",
+  generationConfig: {
+    responseMimeType: "application/json",
+    responseSchema: detectUserIntentShema,
+  },
+});
 
 // Export the model
 export const websiteMetaModel = getGenerativeModel(ai, {

@@ -1,0 +1,12 @@
+.stack {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.stack:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 25px rgba(124, 92, 255, 0.16);
+}
+
+.stack-item {
+  max-width: 100%;
+}

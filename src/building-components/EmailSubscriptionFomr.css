@@ -1,0 +1,77 @@
+.sub-form {
+    color: #fff;
+    transition: transform 220ms ease, box-shadow 220ms ease;
+  }
+  
+  .sub-form:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 25px rgba(41, 182, 255, 0.14);
+  }
+  
+  .sub-head {
+    margin-bottom: 12px;
+  }
+  
+  .sub-title {
+    margin: 0 0 6px 0;
+  }
+  
+  .sub-subtitle {
+    margin: 0;
+    opacity: 0.85;
+  }
+  
+  .sub-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  
+  .sub-input {
+    flex: 1;
+    border-radius: 14px;
+    padding: 12px 12px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.10);
+    color: #fff;
+    outline: none;
+    transition: box-shadow 180ms ease, border-color 180ms ease;
+  }
+  
+  .sub-input::placeholder {
+    color: rgba(255,255,255,0.7);
+  }
+  
+  .sub-input:focus {
+    border-color: rgba(124, 92, 255, 0.55);
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.18);
+  }
+  
+  .sub-btn {
+    white-space: nowrap;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.35);
+    font-weight: 900;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(110deg, #ff4fd8 0%, #7c5cff 45%, #29b6ff 100%);
+    transition: transform 220ms ease, box-shadow 220ms ease, opacity 220ms ease;
+  }
+  
+  .sub-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(124, 92, 255, 0.22);
+    opacity: 0.96;
+  }
+  
+  .sub-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+  
+  .sub-note {
+    margin: 10px 0 0 0;
+    font-size: 12px;
+    opacity: 0.8;
+  }

@@ -1,0 +1,10 @@
+.grid {
+    box-sizing: border-box;
+    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  }
+  
+  .grid:hover {
+    transform: translateY(var(--hoverLift, 0px));
+    box-shadow: var(--hoverGlow, none);
+    border: var(--hoverBorder, inherit);
+  }

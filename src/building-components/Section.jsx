@@ -32,8 +32,10 @@ export default function Section({
     hoverBorder = "1px solid rgba(255,255,255,0.0)",
   } = styles;
 
+  const finalWidth = stack?.width ?? width;
+
   const inlineStyle = {
-    width,
+    width: finalWidth,
     minHeight,
     padding,
     borderRadius: radius,
@@ -52,7 +54,6 @@ export default function Section({
     top: stack?.y,
     zIndex: stack?.z,
     height: stack?.height,
-    width: stack?.width ?? width,
     pointerEvents: stack?.pointerEvents ?? "auto",
 
     // css variables for unique hover per component

@@ -41,8 +41,10 @@ export default function Grid({
       ? `repeat(auto-fit, minmax(${minItemWidth}, 1fr))`
       : `repeat(${Number(columns) || 1}, minmax(0, 1fr))`;
 
+  const finalWidth = stack?.width ?? width;
+
   const inlineStyle = {
-    width,
+    width: finalWidth,
     padding,
     gap,
 
@@ -60,7 +62,6 @@ export default function Grid({
     top: stack?.y,
     zIndex: stack?.z,
     height: stack?.height,
-    width: stack?.width ?? width,
     pointerEvents: stack?.pointerEvents ?? "auto",
 
     // css vars for unique hover per component

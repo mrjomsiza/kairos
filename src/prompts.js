@@ -261,7 +261,7 @@ export function buildComponentTreePrompt({ websiteName, websiteDescription, user
   // You can reuse one model instance or create a dedicated one
 // e.g. const editPlanModel = genAI.getGenerativeModel({ model: "..." });
 
-export async function getEditPlanFromAIPrompt({ userRequest, pageContext }) {
+export function getEditPlanFromAIPrompt({ userRequest, pageContext }) {
     return `
   You are Kairos. Decide the minimal safe edit plan.
   
@@ -292,7 +292,7 @@ export async function getEditPlanFromAIPrompt({ userRequest, pageContext }) {
     `.trim();
   }
 
-export async function getComponentPatchFromAIPrompt({
+export function getComponentPatchFromAIPrompt({
     userRequest,
     treeSummary,
     targetComponents,
@@ -340,7 +340,7 @@ export async function getComponentPatchFromAIPrompt({
     `.trim();
   }
 
-export async function getStructurePatchFromAIPrompt({
+export function getStructurePatchFromAIPrompt({
     userRequest,
     pageTree,
     treeSummary,

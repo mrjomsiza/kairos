@@ -1,6 +1,5 @@
 import { getGenerativeModel, Schema } from "firebase/ai";
 import { ai } from "./firebase";
-import { buildComponentTreePrompt } from "./kairosFunctions";
 
 
 // Schema for structured output
@@ -44,8 +43,6 @@ export const editPageSchema = {
   required: ["css", "html", "friendlyResponse"],
 };
 
-const generatePagePrompt = buildComponentTreePrompt;
-
 
 // Tell what the user wants to do.
 export const userIntentModel = getGenerativeModel(ai, {
@@ -80,7 +77,31 @@ export const editPageModel = getGenerativeModel(ai, {
   generationConfig: {
     responseMimeType: "application/json",
     responseSchema: editPageSchema,
-    temperature: 0.6,
+    temperature: 0.7,
+  },
+});
+
+export const editPlanModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash",
+  generationConfig: {
+    responseMimeType: "application/json",
+    temperature: 0.7,
+  },
+});
+
+export const componentPatchModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash",
+  generationConfig: {
+    responseMimeType: "application/json",
+    temperature: 0.7,
+  },
+});
+
+export const structurePatchModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash",
+  generationConfig: {
+    responseMimeType: "application/json",
+    temperature: 0.7,
   },
 });
 
@@ -89,7 +110,6 @@ export const generateWebsitePage = getGenerativeModel(ai, {
   model: "gemini-2.5-flash",
   generationConfig: {
     responseMimeType: "application/json",
-    responseSchema: generatePagePrompt,
     temperature: 0.7,
   },
 });

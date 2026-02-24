@@ -36,7 +36,7 @@ export default function Card({
     border,
     boxShadow: shadow,
 
-    // stack support
+    // stack support 
     position: stack ? "absolute" : undefined,
     left: stack?.x,
     top: stack?.y,

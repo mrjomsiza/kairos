@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { getComponentPatchFromAI, getEditPlanFromAI, getStructurePatchFromAI } from "../kairosFunctions";
 
-import { generateComponentTree, getUserIntent } from "../kairosFunctions";
-import { renderRefNode } from "../renderNode";
-import { saveGeneratedPageBundle, createMessage, updateWebsitePage } from "../firebaseHelpers";
-import { editWebsiteCommand } from "../kairosPageEditor";
+import { generateComponentTree } from "../kairosFunctions";
+import { getUserIntent } from "../prompts";
+import { renderPageTree } from "../renderNode";
+import { saveGeneratedPageBundle, createMessage, applyComponentUpdates, applyTreePatch } from "../firebaseHelpers";
 import { normalizeTreeBundle } from "../kairosTreeBundle";
 
 import { collection, doc, onSnapshot, orderBy, query } from "firebase/firestore";
@@ -38,8 +39,6 @@ const KairosEditor = () => {
 
   // ✅ components map: { [componentId]: {id,type,props,styles,stack?} }
   const [componentsById, setComponentsById] = useState({});
-  const [pageHtml, setPageHtml] = useState("");
-  const [pageCss, setPageCss] = useState("");
 
   // Data
   const [websiteSettings, setWebsiteSettings] = useState(null);
@@ -62,12 +61,31 @@ const KairosEditor = () => {
     if (mobileTextareaRef.current) mobileTextareaRef.current.style.height = "auto";
   };
 
+  function pickComponentsByIds(componentsById, ids = []) {
+    const picked = [];
+    for (const id of ids) {
+      const c = componentsById?.[id];
+      if (c) picked.push(c);
+    }
+    return picked;
+  };
+
+  const flattenTree = useCallback((nodes, out = []) => {
+    if (!Array.isArray(nodes)) return out;
+    for (const n of nodes) {
+      out.push({ id: String(n.id), type: String(n.type) });
+      if (Array.isArray(n.children)) flattenTree(n.children, out);
+    }
+    return out;
+  }, []);
+
   // ✅ Generate page (stable callback with deps)
   const handleGeneratePage = useCallback(
     async ({ auto = false } = {}) => {
       if (!userId || !websiteId) return;
 
       try {
+        setPageTree(null);
         setGenerating(true);
 
         console.log("Started creating a Component Tree.");
@@ -75,27 +93,36 @@ const KairosEditor = () => {
         const raw = await generateComponentTree({
           websiteName,
           websiteDescription: websiteSettings?.description || "",
-          userRequest: auto ? "Generate an initial one-page website" : prompt,
+          userRequest: websiteSettings?.description,
         });
+
+        console.log("Here's raw data:\n", raw);
         
         // ✅ normalize -> returns: { page, tree, components }
         // - tree = page children refs only (no styles)
         // - components = array of component docs (id/type/props/styles/stack?)
+
+        console.log("RAW typeof:", typeof raw);
+        console.log("RAW keys:", raw && typeof raw === "object" ? Object.keys(raw) : null);
+        console.log("RAW preview:", typeof raw === "string" ? raw.slice(0, 200) : raw);
         const bundle = normalizeTreeBundle(raw);
         console.log("Here's the bundle:", bundle);
         
         // ✅ Save tree + components
+
         await saveGeneratedPageBundle({
           userId,
           websiteId,
-          pageId: "home",
-          page: bundle.page,              // page metadata (id/type/props/styles)
-          tree: bundle.tree,              // page children refs only
-          components: bundle.components,  // list of component docs
+          pageId: bundle?.page.id,
+          page: bundle.page,
+          tree: bundle.page.children,      // ✅ this is the nested structure you want
+          components: bundle.components,
+          isFirstWrite: true, // first time only
         });
-        
+
         // ✅ Update local state immediately for rendering
-        setPageTree(bundle.tree);
+        setPageTree(bundle.page.children); // ✅ renderer can use this directly later
+        
         console.log("Done creating a Component Tree.");
         
         // build map for renderer
@@ -127,7 +154,7 @@ const KairosEditor = () => {
         clearInput();
       }
     },
-    [userId, websiteId, websiteName, websiteSettings?.description, prompt]
+    [userId, websiteId, websiteName, websiteSettings?.description]
   );
 
   // ✅ Only auto-generate once if page doc is missing
@@ -161,7 +188,8 @@ const KairosEditor = () => {
     
         const data = snap.data() || {};
         // ✅ assuming you store tree refs on the page doc as `tree`
-        setPageTree(Array.isArray(data.tree) ? data.tree : null);
+        const tree = data.tree;
+        setPageTree(tree && (Array.isArray(tree) || typeof tree === "object") ? tree : null);
       },
       (err) => console.error("pages/home listener error:", err)
     );
@@ -181,6 +209,7 @@ const KairosEditor = () => {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  //components listener.
   useEffect(() => {
     if (!userId || !websiteId) return;
   
@@ -198,11 +227,13 @@ const KairosEditor = () => {
     const unsub = onSnapshot(
       compsCol,
       (snap) => {
-        const map = {};
+        const next = {};
         snap.forEach((d) => {
-          map[d.id] = { id: d.id, ...d.data() };
+          const data = d.data();
+          if (!data?.type) return; // optional guard
+          next[d.id] = { ...data, id: d.id }; // ✅ id can't be overwritten
         });
-        setComponentsById(map);
+        setComponentsById(next);
       },
       (err) => console.error("components listener error:", err)
     );
@@ -220,7 +251,7 @@ const KairosEditor = () => {
   useEffect(() => {
     if (!userId || !websiteId) return;
 
-    const settingsRef = doc(db, "workspaces", userId, "websites", websiteId, "websiteSettings", "main");
+    const settingsRef = doc(db, "workspaces", userId, "websites", websiteId, "websiteSettings", "general");
 
     const unsub = onSnapshot(
       settingsRef,
@@ -255,72 +286,122 @@ const KairosEditor = () => {
   }, [messages]);
 
   const handleEditWebsite = useCallback(async () => {
-    const instruction = prompt?.trim();
-    if (!instruction) return;
+    const text = prompt?.trim();
+    if (!text) return;
     if (!userId || !websiteId) return;
-
-    setGenerating(true);
-
-    try {
-      // Save user message
-      await createMessage({
-        userId,
-        websiteId,
-        messageType: "edit",
-        who: "User",
-        message: instruction,
-        action: "Edit",
+    if (!pageTree) throw new Error("No pageTree loaded yet");
+    if (!componentsById) throw new Error("No components loaded yet");
+  
+    // 1) Build small context
+    const treeSummary = flattenTree(pageTree); // list of ids/types
+    const pageContext = {
+      pageId: "home",
+      rootId: "root",
+      treeSummary, // lightweight
+    };
+  
+    // 2) Ask AI for an "edit plan" first (targets + editType)
+    const planRaw = await getEditPlanFromAI({
+      userRequest: text,
+      pageContext,
+    });
+  
+    const plan = typeof planRaw === "string" ? JSON.parse(planRaw) : planRaw;
+  
+    // hard validation
+    if (!plan?.editType) throw new Error("AI invalid: missing editType");
+  
+    // 3) stylesOnly → fetch targeted full component docs and ask AI for patches
+    if (plan.editType === "stylesOnly") {
+      const targetIds = Array.isArray(plan.targets) ? plan.targets.map(String) : [];
+  
+      // If AI didn’t pick targets, fall back to “ask AI to choose from treeSummary”
+      if (targetIds.length === 0) {
+        throw new Error("AI invalid: stylesOnly requires targets[]");
+      }
+  
+      const targetComponents = pickComponentsByIds(componentsById, targetIds);
+  
+      const updatesRaw = await getComponentPatchFromAI({
+        userRequest: text,
+        treeSummary,
+        targetComponents, // full docs so AI can patch correctly
       });
-
-      // Call AI with current HTML/CSS
-      const res = await editWebsiteCommand({
-        instruction,
-        currentHtml: pageHtml,
-        currentCss: pageCss,
-        websiteName: websiteName || "Website",
-      });
-
-      // Save updated HTML/CSS (if you’re using these fields)
-      const upd = await updateWebsitePage({
+  
+      const updates = typeof updatesRaw === "string" ? JSON.parse(updatesRaw) : updatesRaw;
+  
+      if (!Array.isArray(updates?.componentUpdates)) {
+        throw new Error("AI invalid: missing componentUpdates[]");
+      }
+  
+      await applyComponentUpdates({
         userId,
         websiteId,
         pageId: "home",
-        html: res.html,
-        css: res.css,
+        componentUpdates: updates.componentUpdates,
       });
-
-      if (!upd.success) throw upd.error;
-
-      // Update local state immediately
-      setPageHtml(res.html);
-      setPageCss(res.css);
-
-      // Kairos response
+  
       await createMessage({
         userId,
         websiteId,
         messageType: "edit",
         who: "Kairos",
-        message: res.friendlyResponse || "Done ✅ I updated your website.",
+        message: updates.friendlyResponse || "Done ✅ Updated your components.",
         action: "Edit",
       });
-
+  
       clearInput();
-    } catch (error) {
-      console.error("handleEditWebsite error:", error);
-
+      return;
+    }
+  
+    // 4) structure → load full tree + (optionally) relevant components and ask AI for a tree patch
+    if (plan.editType === "structure") {
+      // For structure changes, send the full tree (nested) + (optional) component summaries
+      const structureRaw = await getStructurePatchFromAI({
+        userRequest: text,
+        pageTree,         // full nested
+        treeSummary,      // and summary
+      });
+  
+      const structure = typeof structureRaw === "string" ? JSON.parse(structureRaw) : structureRaw;
+  
+      if (!structure?.treePatch) throw new Error("AI invalid: missing treePatch");
+  
+      await applyTreePatch({
+        userId,
+        websiteId,
+        pageId: "home",
+        currentTree: pageTree,
+        treePatch: structure.treePatch,
+        componentCreates: structure.componentCreates || [],
+        componentDeletes: structure.componentDeletes || [],
+      });
+  
+      // optional component updates in same response
+      if (Array.isArray(structure.componentUpdates) && structure.componentUpdates.length) {
+        await applyComponentUpdates({
+          userId,
+          websiteId,
+          pageId: "home",
+          componentUpdates: structure.componentUpdates,
+        });
+      }
+  
       await createMessage({
         userId,
         websiteId,
         messageType: "edit",
         who: "Kairos",
-        message: "Sorry — I couldn’t apply that change right now. Please try again.",
-        action: "Error",
+        message: structure.friendlyResponse || "Done ✅ Updated your layout.",
+        action: "Edit",
       });
-    } finally {
-      setGenerating(false);
+  
+      clearInput();
+      return;
     }
-  }, [prompt, userId, websiteId, pageHtml, pageCss, websiteName]);
+  
+    throw new Error(`Unknown editType: ${plan.editType}`);
+  }, [prompt, userId, websiteId, pageTree, componentsById, flattenTree]);
 
   // Decide intent (Edit vs Settings etc)
   const detectUserIntent = useCallback(async () => {
@@ -344,14 +425,18 @@ const KairosEditor = () => {
         return;
       }
 
-      if (userIntent === "Changing website name") {
+      else if (userIntent === "Changing website name") {
         console.log("User is changing the website name");
         console.log(friendlyResponse);
         clearInput();
         return;
       }
 
-      if (userIntent === "Editing website") {
+      else if (userIntent === "Regenerate Page Again") {
+        handleGeneratePage({ auto: false });
+      }
+
+      else if (userIntent === "Editing website") {
         // ✅ IMPORTANT: await so generating doesn’t turn off too early
         await handleEditWebsite();
         return;
@@ -366,7 +451,7 @@ const KairosEditor = () => {
     } finally {
       setGenerating(false);
     }
-  }, [prompt, userId, websiteId, userData?.name, handleEditWebsite]);
+  }, [prompt, userId, websiteId, userData?.name, handleEditWebsite, handleGeneratePage]);
 
   return (
     <main className="editor-root">
@@ -523,8 +608,8 @@ const KairosEditor = () => {
       {/* CENTER: Renderer */}
       <section className="editor-center">
         <div className="renderer-shell">
-          {Array.isArray(pageTree)
-            ? pageTree.map((n) => renderRefNode(n, componentsById))
+          {pageTree
+            ? renderPageTree(pageTree, componentsById)
             : <p>{generating ? "Generating..." : "No page yet."}</p>}
         </div>
       </section>

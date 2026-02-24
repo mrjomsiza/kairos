@@ -13,8 +13,7 @@ export default function Text({
   variant = "p",
   styles = {},
   className = "",
-  // Optional: when used inside Stack, you can pass stack={{x,y,z}}
-  stack,
+  stack,// Optional: when used inside Stack, you can pass stack={{x,y,z}}
 }) {
   const Tag = ["h1", "h2", "h3", "p", "span"].includes(variant) ? variant : "p";
 

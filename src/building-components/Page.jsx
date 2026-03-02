@@ -30,30 +30,27 @@ export default function Page({
     shadow = "none",
   } = styles;
 
+  // ✅ Variables only (no direct CSS properties here)
   const inlineStyle = {
-    minHeight,
-    background,
-    padding,
+    "--page-minHeight": minHeight,
+    "--page-background": background,
+    "--page-padding": padding,
+    "--page-gap": gap,
+    "--page-align": align,
 
-    // page container look (optional)
-    border,
-    borderRadius: radius,
-    boxShadow: shadow,
+    "--page-border": border,
+    "--page-radius": radius,
+    "--page-shadow": shadow,
 
-    // blur if you want (default off)
-    backdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
-    WebkitBackdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
+    // blur works even when 0px (no need for conditional logic)
+    "--page-blur": blur,
 
-    // layout
-    display: "flex",
-    flexDirection: "column",
-    gap,
-    alignItems: align,
-
-    // sizing/centering
-    width: "100%",
-    maxWidth,
-    margin: center ? "0 auto" : "0",
+    // layout + sizing via vars (full CSS control in Page.css)
+    "--page-display": "flex",
+    "--page-flexDirection": "column",
+    "--page-width": "100%",
+    "--page-maxWidth": maxWidth,
+    "--page-margin": center ? "0 auto" : "0",
   };
 
   const classes = ["page", className].filter(Boolean).join(" ");

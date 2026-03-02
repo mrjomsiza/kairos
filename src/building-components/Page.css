@@ -1,4 +1,67 @@
+html {
+  scroll-behavior: smooth;
+}
+
 .page {
-    /* safe defaults; you can remove if you want */
-    box-sizing: border-box;
+  /* safe defaults */
+  box-sizing: border-box;
+
+  /* Layout driven by variables */
+  display: var(--page-display, flex);
+  flex-direction: var(--page-flexDirection, column);
+  align-items: var(--page-align, stretch);
+  gap: var(--page-gap, 18px);
+
+  /* Sizing/centering driven by variables */
+  width: var(--page-width, 100%);
+  max-width: var(--page-maxWidth, 1100px);
+  margin: var(--page-margin, 0 auto);
+  min-height: var(--page-minHeight, 100dvh);
+
+  /* Visuals driven by variables */
+  background: var(--page-background, transparent);
+  border: var(--page-border, 0px solid transparent);
+  border-radius: var(--page-radius, 0px);
+  box-shadow: var(--page-shadow, none);
+
+  /* Blur driven by variables */
+  backdrop-filter: blur(var(--page-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--page-blur, 0px));
+
+  /*
+    Responsive spacing defaults:
+    - Uses clamp so it adapts smoothly across mobile/tablet/desktop
+    - Still respects your provided --page-padding and --page-gap as the "top" value
+  */
+  padding: clamp(16px, 3vw, var(--page-padding, 24px));
+  gap: clamp(12px, 2vw, var(--page-gap, 18px));
+
+  /*
+    Builder-friendly responsiveness:
+    Components can respond to where they're placed (not just screen size).
+    You can use @container rules later if you want.
+  */
+  container-type: inline-size;
+}
+
+/* Mobile tweaks */
+@media (max-width: 600px) {
+  .page {
+    /* Keep max width from overflowing and make sure margin stays sensible */
+    max-width: 100%;
   }
+}
+
+/* Tablet tweaks */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .page {
+    max-width: min(100%, var(--page-maxWidth, 1100px));
+  }
+}
+
+/* Desktop tweaks */
+@media (min-width: 1025px) {
+  .page {
+    max-width: var(--page-maxWidth, 1100px);
+  }
+}

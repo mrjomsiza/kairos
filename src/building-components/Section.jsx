@@ -1,12 +1,6 @@
 import React from "react";
 import "./Section.css";
 
-/**
- * Section (stackable)
- * - A simple layout wrapper that can hold children in row/column
- * - stack={{x,y,z,width,height}} makes it positionable inside Stack
- * - hover is controlled via CSS variables, unique per component id
- */
 export default function Section({
   id,
   children,
@@ -18,7 +12,7 @@ export default function Section({
     direction = "column",
     gap = "12px",
     padding = "18px",
-    radius = "24px",
+    radius = "0px",
     background = "transparent",
     border = "1px solid rgba(255,255,255,0.0)",
     align = "stretch",
@@ -26,7 +20,6 @@ export default function Section({
     width = "100%",
     minHeight = "auto",
 
-    // hover (defaults = off / no noticeable change)
     hoverLift = "0px",
     hoverGlow = "none",
     hoverBorder = "1px solid rgba(255,255,255,0.0)",
@@ -35,34 +28,40 @@ export default function Section({
   const finalWidth = stack?.width ?? width;
 
   const inlineStyle = {
-    width: finalWidth,
-    minHeight,
-    padding,
-    borderRadius: radius,
-    background,
-    border,
+    /* Layout */
+    "--section-direction": direction,
+    "--section-gap": gap,
+    "--section-padding": padding,
+    "--section-align": align,
+    "--section-justify": justify,
 
-    display: "flex",
-    flexDirection: direction,
-    gap,
-    alignItems: align,
-    justifyContent: justify,
+    /* Size */
+    "--section-width": finalWidth,
+    "--section-minHeight": minHeight,
+    "--section-height": stack?.height ?? "auto",
 
-    // stack support
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    height: stack?.height,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    /* Visual */
+    "--section-radius": radius,
+    "--section-background": background,
+    "--section-border": border,
 
-    // css variables for unique hover per component
-    "--hoverLift": hoverLift,
-    "--hoverGlow": hoverGlow,
-    "--hoverBorder": hoverBorder,
+    /* Stack positioning */
+    "--section-position": stack ? "absolute" : "relative",
+    "--section-left": stack?.x ?? "auto",
+    "--section-top": stack?.y ?? "auto",
+    "--section-z": stack?.z ?? "auto",
+    "--section-pointer": stack?.pointerEvents ?? "auto",
+
+    /* Hover */
+    "--section-hoverLift": hoverLift,
+    "--section-hoverGlow": hoverGlow,
+    "--section-hoverBorder": hoverBorder,
+
+    /* Responsive hooks */
+    "--section-gap-sm": "clamp(8px, 2vw, var(--section-gap))",
+    "--section-padding-sm": "clamp(12px, 3vw, var(--section-padding))",
   };
 
-  // ✅ unique class name per component id (prevents clashes if needed)
   const uniqueClass = id ? `section-${id}` : "";
 
   return (

@@ -1,0 +1,50 @@
+.ul {
+    box-sizing: border-box;
+  
+    width: var(--ul-width, 100%);
+    padding: var(--ul-padding, 0);
+    margin: var(--ul-margin, 0);
+  
+    background: var(--ul-background, transparent);
+    border: var(--ul-border, 1px solid rgba(255,255,255,0.0));
+    border-radius: var(--ul-radius, 0px);
+  
+    list-style-type: var(--ul-marker, disc);
+    list-style-position: var(--ul-markerPosition, outside);
+  
+    display: flex;
+    flex-direction: column;
+    align-items: var(--ul-align, stretch);
+    gap: var(--ul-gap, 8px);
+  
+    position: var(--ul-position, relative);
+    left: var(--ul-left, auto);
+    top: var(--ul-top, auto);
+    z-index: var(--ul-z, auto);
+    height: var(--ul-height, auto);
+    pointer-events: var(--ul-pointer, auto);
+  
+    container-type: inline-size;
+  }
+  
+  /* Mobile */
+  @media (max-width: 600px) {
+    .ul {
+      gap: var(--ul-gap-sm, var(--ul-gap, 8px));
+      padding: var(--ul-padding-sm, var(--ul-padding, 0));
+    }
+  }
+  
+  /* Tablet */
+  @media (min-width: 601px) and (max-width: 1024px) {
+    .ul {
+      gap: var(--ul-gap, 8px);
+    }
+  }
+  
+  /* Desktop */
+  @media (min-width: 1025px) {
+    .ul {
+      gap: var(--ul-gap, 8px);
+    }
+  }

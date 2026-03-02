@@ -1,10 +1,50 @@
 .image {
-    display: block;
-    transition: transform 200ms ease, opacity 200ms ease, box-shadow 200ms ease;
+  box-sizing: border-box;
+  display: block;
+
+  width: var(--img-width, 100%);
+  max-width: var(--img-maxWidth, 100%);
+  height: var(--img-height, 220px);
+
+  border-radius: var(--img-radius, 18px);
+  object-fit: var(--img-objectFit, cover);
+  opacity: var(--img-opacity, 1);
+
+  border: var(--img-border, 1px solid rgba(255,255,255,0.18));
+  box-shadow: var(--img-shadow, none);
+  background: var(--img-background, transparent);
+
+  position: var(--img-position, relative);
+  left: var(--img-left, auto);
+  top: var(--img-top, auto);
+  z-index: var(--img-z, auto);
+  pointer-events: var(--img-pointer, auto);
+
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  container-type: inline-size;
+}
+
+.image:hover {
+  transform: translateY(var(--img-hoverLift, -1px));
+  box-shadow: var(--img-hoverShadow, var(--img-shadow, none));
+  border: var(--img-hoverBorder, var(--img-border, 1px solid rgba(255,255,255,0.18)));
+}
+
+@media (max-width: 600px) {
+  .image {
+    height: var(--img-height-sm, var(--img-height, 220px));
+    border-radius: var(--img-radius-sm, var(--img-radius, 18px));
   }
-  
-  .image:hover {
-    transform: translateY(-1px);
-    opacity: 0.98;
-    box-shadow: 0 10px 25px rgba(41, 182, 255, 0.18);
+}
+
+@media (min-width: 601px) and (max-width: 1024px) {
+  .image {
+    max-width: 100%;
   }
+}
+
+@media (min-width: 1025px) {
+  .image {
+    max-width: var(--img-maxWidth, 100%);
+  }
+}

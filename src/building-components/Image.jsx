@@ -1,17 +1,13 @@
 import React from "react";
 import "./Image.css";
 
-/**
- * Image (stackable)
- * - stack={{x,y,z,width,height}} to position inside Stack
- */
 export default function Image({
   id,
   src = "",
   alt = "",
   styles = {},
   className = "",
-  stack, // ✅ optional
+  stack,
 }) {
   const {
     width = "100%",
@@ -25,21 +21,29 @@ export default function Image({
   } = styles;
 
   const inlineStyle = {
-    width,
-    height,
-    borderRadius: radius,
-    objectFit,
-    opacity,
-    border,
-    boxShadow: shadow,
-    background,
+    "--img-width": width,
+    "--img-height": height,
+    "--img-radius": radius,
+    "--img-objectFit": objectFit,
+    "--img-opacity": opacity,
+    "--img-border": border,
+    "--img-shadow": shadow,
+    "--img-background": background,
 
-    // ✅ stack positioning support
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--img-position": stack ? "absolute" : "relative",
+    "--img-left": stack?.x ?? "auto",
+    "--img-top": stack?.y ?? "auto",
+    "--img-z": stack?.z ?? "auto",
+    "--img-pointer": stack?.pointerEvents ?? "auto",
+
+    "--img-maxWidth": "100%",
+
+    "--img-hoverLift": "-1px",
+    "--img-hoverShadow": "0 10px 25px rgba(124, 92, 255, 0.16)",
+    "--img-hoverBorder": "var(--img-border)",
+
+    "--img-height-sm": "clamp(160px, 40vw, var(--img-height))",
+    "--img-radius-sm": "clamp(12px, 3vw, var(--img-radius))",
   };
 
   return (

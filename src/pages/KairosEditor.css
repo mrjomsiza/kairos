@@ -423,6 +423,7 @@
 
   scrollbar-width: none;
   -ms-overflow-style: none;
+  scroll-behavior: smooth;
 }
 .renderer-shell::-webkit-scrollbar {
   display: none;
@@ -676,6 +677,7 @@
     padding: 10px;
     flex: 1 1 auto;
     overflow-y: auto;
+    scroll-behavior: smooth;
   }
 
   /* ✅ Hide desktop panel footer on mobile */
@@ -718,4 +720,69 @@
   .mobile-chatbar {
     display: none;
   }
+}
+
+.render-placeholder {
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.92);
+}
+
+.render-placeholder-title {
+  font-weight: 900;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.render-placeholder-subtitle {
+  font-size: 12px;
+  opacity: 0.8;
+  margin-bottom: 14px;
+}
+
+.render-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-line,
+.sk-block {
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.08);
+  overflow: hidden;
+  position: relative;
+}
+
+.sk-line {
+  height: 14px;
+  width: 70%;
+}
+
+.sk-block {
+  height: 90px;
+  width: 100%;
+}
+
+/* shimmer */
+.sk-line::after,
+.sk-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    rgba(255,255,255,0.00) 0%,
+    rgba(255,255,255,0.10) 35%,
+    rgba(255,255,255,0.00) 70%
+  );
+  animation: shimmer 1.2s infinite;
+}
+
+@keyframes shimmer {
+  to { transform: translateX(100%); }
 }

@@ -1,33 +1,57 @@
 import { getLatestDefaultsVersion } from "./DefaultResolve";
 
-// ✅ include all your components
+// ✅ include all your components (updated)
 const ALLOWED_TYPES = new Set([
   "Page",
-  "Column",
-  "Row",
+  "Header",
   "Section",
-  "Container",
+  "Div",          // ✅ replaces Container
+  "Row",
+  "Column",
   "Grid",
   "Stack",
+
   "Text",
   "Image",
+  "Video",
+
   "Button",
   "Card",
-  "NavigationBar",
-  "Footer",
   "Divider",
-  "Video",
+
   "Form",
   "EmailSubscriptionForm",
+
+  "NavigationBar",
+  "Footer",
+
+  // Lists
+  "Ul",
+  "Li",
+
+  // Inputs
+  "Select",
+  "Dropdown",
+
+  // Shop presets
+  "ShopItemCard",
+  "ShopGrid",
+
+  // Nav preset
+  "ProfileIndicator",
 ]);
 
-// ✅ leaf nodes must not have children in the tree
+// ✅ leaf nodes must not have children in the tree (updated)
 const LEAF_TYPES = new Set([
   "Text",
   "Image",
   "Button",
   "Divider",
   "Video",
+  "ShopItemCard",
+  "Select",
+  "Dropdown",
+  "ProfileIndicator",
 ]);
 
 function stripTreeNode(node) {
@@ -46,6 +70,15 @@ function collectTreeIds(node, out = new Set()) {
   return out;
 }
 
+function normalizeType(type) {
+  const t = String(type || "");
+
+  // ✅ Back-compat: old bundles may say Container
+  if (t === "Container") return "Div";
+
+  return t;
+}
+
 export function normalizeTreeBundle(raw) {
   const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
 
@@ -56,24 +89,26 @@ export function normalizeTreeBundle(raw) {
 
   const page = parsed.page;
 
-  // Page sanity
-  if (page.type !== "Page") throw new Error("AI invalid: page.type must be 'Page'");
+  if (normalizeType(page.type) !== "Page") throw new Error("AI invalid: page.type must be 'Page'");
 
   page.props = { ...(page.props || {}) };
   if (!page.props.rootId) page.props.rootId = "root";
   if (!Array.isArray(page.children)) page.children = [];
 
-  // ✅ string-safe root check (pre-strip)
   const rootId = String(page.props.rootId);
   const root = page.children.find((n) => String(n?.id) === rootId);
   if (!root) throw new Error(`AI invalid: missing page root node id="${rootId}"`);
 
-  // 1) Clean tree: strip props/styles from tree nodes
-  const cleanChildren = page.children.map(stripTreeNode);
+  const cleanChildren = page.children.map((n) => {
+    const stripped = stripTreeNode(n);
+    return { ...stripped, type: normalizeType(stripped.type) };
+  });
 
-  // 2) Validate types + leaf children rules
   const validateNode = (n) => {
     if (!n.id || !n.type) throw new Error("AI invalid: tree node missing id/type");
+
+    n.type = normalizeType(n.type);
+
     if (!ALLOWED_TYPES.has(n.type)) throw new Error(`AI invalid: illegal type ${n.type}`);
 
     if (LEAF_TYPES.has(n.type) && Array.isArray(n.children) && n.children.length > 0) {
@@ -84,21 +119,16 @@ export function normalizeTreeBundle(raw) {
   };
   cleanChildren.forEach(validateNode);
 
-  // 3) Build a map for components list (✅ keys as strings)
   const componentsMap = new Map();
   for (const c of parsed.components) {
     if (!c?.id || !c?.type) throw new Error("AI invalid: component missing id/type");
-    if (!ALLOWED_TYPES.has(c.type)) throw new Error(`AI invalid: illegal component type ${c.type}`);
 
     const id = String(c.id);
-    const type = String(c.type);
+    const type = normalizeType(c.type);
 
+    if (!ALLOWED_TYPES.has(type)) throw new Error(`AI invalid: illegal component type ${type}`);
     if (componentsMap.has(id)) throw new Error(`AI invalid: duplicate component id ${id}`);
 
-    // ✅ defaults version stored (Option A); does NOT merge defaults here.
-    // - if AI provides defaultsVersion, accept it
-    // - else fall back to latest version for that type
-    // - if resolver isn't ready, fall back to "v1"
     let defaultsVersion = c.defaultsVersion;
     if (!defaultsVersion) {
       try {
@@ -111,14 +141,23 @@ export function normalizeTreeBundle(raw) {
     componentsMap.set(id, {
       id,
       type,
-      defaultsVersion, // ✅ saved to Firestore for later "upgrade defaults" UI
+      defaultsVersion,
       props: c.props && typeof c.props === "object" ? c.props : {},
       styles: c.styles && typeof c.styles === "object" ? c.styles : {},
       ...(c.stack && typeof c.stack === "object" ? { stack: c.stack } : {}),
     });
   }
 
-  // 4) Ensure every tree id exists in components list
+  // ✅ NEW: enforce Page component doc exists
+  const pageId = String(page.id || "home");
+  const pageDoc = componentsMap.get(pageId);
+  if (!pageDoc) {
+    throw new Error(`AI invalid: missing Page component doc id="${pageId}" in components`);
+  }
+  if (pageDoc.type !== "Page") {
+    throw new Error(`AI invalid: component doc id="${pageId}" must have type "Page"`);
+  }
+
   const idsInTree = new Set();
   cleanChildren.forEach((n) => collectTreeIds(n, idsInTree));
 
@@ -128,14 +167,13 @@ export function normalizeTreeBundle(raw) {
     }
   }
 
-  // ✅ Return normalized bundle, tree preserved exactly as nested children
   return {
     page: {
       id: page.id || "home",
       type: "Page",
       props: page.props || { name: "Home", description: "", pageId: "home", rootId: "root" },
       styles: page.styles && typeof page.styles === "object" ? page.styles : {},
-      children: cleanChildren, // ✅ nested structure preserved + ordered
+      children: cleanChildren,
     },
     components: Array.from(componentsMap.values()),
   };

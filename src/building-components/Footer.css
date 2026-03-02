@@ -1,67 +1,51 @@
 .footer {
-    color: #fff;
+  box-sizing: border-box;
+  color: #fff;
+
+  width: var(--footer-width, 100%);
+  padding: var(--footer-padding, 18px);
+  border-radius: var(--footer-radius, 24px);
+  background: var(--footer-background, rgba(0,0,0,0.18));
+  border: var(--footer-border, 1px solid rgba(255,255,255,0.18));
+
+  display: flex;
+  align-items: var(--footer-align, stretch);
+  justify-content: var(--footer-justify, space-between);
+  gap: var(--footer-gap, 16px);
+  flex-wrap: wrap;
+
+  position: var(--footer-position, relative);
+  left: var(--footer-left, auto);
+  top: var(--footer-top, auto);
+  z-index: var(--footer-z, auto);
+  pointer-events: var(--footer-pointer, auto);
+
+  container-type: inline-size;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .footer {
+    padding: var(--footer-padding-sm, var(--footer-padding, 18px));
+    gap: var(--footer-gap-sm, var(--footer-gap, 16px));
+    justify-content: flex-start;
   }
-  
-  .footer-top {
-    display: flex;
-    gap: 16px;
-    justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .footer {
+    padding: var(--footer-padding, 18px);
+    gap: var(--footer-gap, 16px);
+    justify-content: var(--footer-justify, space-between);
   }
-  
-  .footer-brand {
-    min-width: 220px;
+}
+
+/* Desktop */
+@media (min-width: 1025px) {
+  .footer {
+    padding: var(--footer-padding, 18px);
+    gap: var(--footer-gap, 16px);
+    justify-content: var(--footer-justify, space-between);
   }
-  
-  .footer-brand-name {
-    font-weight: 900;
-    font-size: 16px;
-    margin-bottom: 6px;
-  }
-  
-  .footer-tagline {
-    opacity: 0.85;
-    line-height: 1.35;
-  }
-  
-  .footer-columns {
-    display: flex;
-    gap: 22px;
-    flex-wrap: wrap;
-  }
-  
-  .footer-col-title {
-    font-weight: 900;
-    margin-bottom: 10px;
-    opacity: 0.95;
-  }
-  
-  .footer-col-links {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  
-  .footer-link {
-    color: rgba(255,255,255,0.88);
-    text-decoration: none;
-    padding: 6px 8px;
-    border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.0);
-    transition: transform 200ms ease, background 200ms ease, border-color 200ms ease;
-  }
-  
-  .footer-link:hover {
-    transform: translateY(-1px);
-    background: rgba(255,255,255,0.10);
-    border-color: rgba(255,255,255,0.18);
-  }
-  
-  .footer-bottom {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255,255,255,0.12);
-    font-size: 12px;
-    opacity: 0.8;
-  }
+}

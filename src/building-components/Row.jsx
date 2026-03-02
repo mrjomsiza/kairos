@@ -1,11 +1,7 @@
+// Row.jsx
 import React from "react";
 import "./Row.css";
 
-/**
- * Row
- * - Horizontal layout container
- * - Stackable
- */
 export default function Row({
   id,
   children,
@@ -33,29 +29,31 @@ export default function Row({
   const finalWidth = stack?.width ?? width;
 
   const inlineStyle = {
-    width: finalWidth,
-    padding,
-    gap,
-    borderRadius: radius,
-    background,
-    border,
+    "--row-width": finalWidth,
+    "--row-padding": padding,
+    "--row-gap": gap,
 
-    display: "flex",
-    flexDirection: "row",
-    alignItems: align,
-    justifyContent: justify,
-    flexWrap: wrap,
+    "--row-radius": radius,
+    "--row-background": background,
+    "--row-border": border,
 
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    height: stack?.height,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--row-align": align,
+    "--row-justify": justify,
+    "--row-wrap": wrap,
 
-    "--hoverLift": hoverLift,
-    "--hoverGlow": hoverGlow,
-    "--hoverBorder": hoverBorder,
+    "--row-position": stack ? "absolute" : "relative",
+    "--row-left": stack?.x ?? "auto",
+    "--row-top": stack?.y ?? "auto",
+    "--row-z": stack?.z ?? "auto",
+    "--row-height": stack?.height ?? "auto",
+    "--row-pointer": stack?.pointerEvents ?? "auto",
+
+    "--row-hoverLift": hoverLift,
+    "--row-hoverGlow": hoverGlow,
+    "--row-hoverBorder": hoverBorder,
+
+    "--row-gap-sm": "clamp(10px, 2.4vw, var(--row-gap))",
+    "--row-padding-sm": "clamp(0px, 2vw, var(--row-padding))",
   };
 
   return (

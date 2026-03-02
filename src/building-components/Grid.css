@@ -1,10 +1,55 @@
 .grid {
-    box-sizing: border-box;
-    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  box-sizing: border-box;
+
+  width: var(--grid-width, 100%);
+  padding: var(--grid-padding, 0px);
+  gap: var(--grid-gap, 12px);
+
+  display: grid;
+  grid-template-columns: var(--grid-template, repeat(3, minmax(0, 1fr)));
+  align-items: var(--grid-align, stretch);
+
+  border-radius: var(--grid-radius, 0px);
+  background: var(--grid-background, transparent);
+  border: var(--grid-border, 1px solid rgba(255,255,255,0.0));
+
+  position: var(--grid-position, relative);
+  left: var(--grid-left, auto);
+  top: var(--grid-top, auto);
+  z-index: var(--grid-z, auto);
+  height: var(--grid-height, auto);
+  pointer-events: var(--grid-pointer, auto);
+
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  container-type: inline-size;
+}
+
+.grid:hover {
+  transform: translateY(var(--grid-hoverLift, 0px));
+  box-shadow: var(--grid-hoverGlow, none);
+  border: var(--grid-hoverBorder, inherit);
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .grid {
+    gap: var(--grid-gap-sm, var(--grid-gap, 12px));
+    padding: var(--grid-padding-sm, var(--grid-padding, 0px));
   }
-  
-  .grid:hover {
-    transform: translateY(var(--hoverLift, 0px));
-    box-shadow: var(--hoverGlow, none);
-    border: var(--hoverBorder, inherit);
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .grid {
+    gap: var(--grid-gap, 12px);
+    padding: var(--grid-padding, 0px);
   }
+}
+
+/* Desktop */
+@media (min-width: 1025px) {
+  .grid {
+    gap: var(--grid-gap, 12px);
+    padding: var(--grid-padding, 0px);
+  }
+}

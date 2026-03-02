@@ -250,8 +250,35 @@ export async function saveGeneratedPageBundle({
 
   batch.set(pageRef, pagePayload, { merge: true });
 
+  // ✅ Force-create required component docs so renderer always finds them
+  const safeComponents = Array.isArray(components) ? [...components] : [];
+
+  // Ensure Page component doc exists (id = pageId, type = "Page")
+  if (!safeComponents.some((c) => String(c?.id) === String(pageId))) {
+    safeComponents.unshift({
+      id: String(pageId),
+      type: "Page",
+      defaultsVersion: resolvedPageDefaultsVersion,
+      props: {},
+      styles: isObj(page?.styles) ? page.styles : {}, // mirror pageStyles if you want
+    });
+  }
+
+  // Ensure root component doc exists (id = rootId)
+  const rootId = String(page?.props?.rootId || "root");
+  if (!safeComponents.some((c) => String(c?.id) === rootId)) {
+    // Minimal safe default: root as Column
+    safeComponents.push({
+      id: rootId,
+      type: "Column",
+      defaultsVersion: getLatestDefaultsVersion?.("Column") || "v1",
+      props: {},
+      styles: {},
+    });
+  }
+
   // ✅ Components: store only the fields you actually need
-  for (const c of components || []) {
+  for (const c of safeComponents) {
     const id = String(c?.id || "");
     const type = String(c?.type || "");
     if (!id || !type) continue;

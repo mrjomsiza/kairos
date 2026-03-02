@@ -1,10 +1,6 @@
 import React from "react";
 import "./Card.css";
 
-/**
- * Card (stackable)
- * - Simple glass card with optional header + body slot
- */
 export default function Card({
   id,
   title,
@@ -22,31 +18,37 @@ export default function Card({
     border = "1px solid rgba(255,255,255,0.22)",
     shadow = "none",
 
-    // hover variables
     hoverLift = "-1px",
     hoverGlow = "0 10px 25px rgba(124, 92, 255, 0.14)",
     hoverBorder = "1px solid rgba(255,255,255,0.30)",
   } = styles;
 
   const inlineStyle = {
-    width,
-    padding,
-    borderRadius: radius,
-    background,
-    border,
-    boxShadow: shadow,
+    "--card-width": width,
+    "--card-padding": padding,
+    "--card-radius": radius,
+    "--card-background": background,
+    "--card-border": border,
+    "--card-shadow": shadow,
 
-    // stack support 
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--card-position": stack ? "absolute" : "relative",
+    "--card-left": stack?.x ?? "auto",
+    "--card-top": stack?.y ?? "auto",
+    "--card-z": stack?.z ?? "auto",
+    "--card-pointer": stack?.pointerEvents ?? "auto",
 
-    // css variables (unique hover behavior)
-    "--hoverLift": hoverLift,
-    "--hoverGlow": hoverGlow,
-    "--hoverBorder": hoverBorder,
+    "--card-hoverLift": hoverLift,
+    "--card-hoverGlow": hoverGlow,
+    "--card-hoverBorder": hoverBorder,
+
+    "--card-headGap": "12px",
+    "--card-bodyGap": "10px",
+
+    "--card-subtitleOpacity": "0.85",
+    "--card-subtitleLineHeight": "1.35",
+
+    "--card-padding-sm": "clamp(12px, 3.2vw, var(--card-padding))",
+    "--card-radius-sm": "clamp(16px, 3vw, var(--card-radius))",
   };
 
   return (

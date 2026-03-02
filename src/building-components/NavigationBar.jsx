@@ -1,20 +1,10 @@
+// NavigationBar.jsx
 import React from "react";
 import "./NavigationBar.css";
 
-/**
- * NavigationBar (stackable)
- * - links: [{ label, href }]
- * - action: { label, href } optional (like "Get Started")
- */
 export default function NavigationBar({
   id,
-  brand = "Brand",
-  links = [
-    { label: "Home", href: "#home" },
-    { label: "About", href: "#about" },
-    { label: "Contact", href: "#contact" },
-  ],
-  action, // { label, href }
+  children,
   styles = {},
   className = "",
   stack,
@@ -26,44 +16,37 @@ export default function NavigationBar({
     background = "rgba(255,255,255,0.10)",
     border = "1px solid rgba(255,255,255,0.22)",
     blur = "12px",
+
+    gap = "12px",
+    align = "center",
+    justify = "space-between",
   } = styles;
 
   const inlineStyle = {
-    width,
-    padding,
-    borderRadius: radius,
-    background,
-    border,
-    backdropFilter: blur ? `blur(${blur})` : undefined,
-    WebkitBackdropFilter: blur ? `blur(${blur})` : undefined,
+    "--nav-width": width,
+    "--nav-padding": padding,
+    "--nav-radius": radius,
+    "--nav-background": background,
+    "--nav-border": border,
+    "--nav-blur": blur,
 
-    // stack support
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z ?? 10,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--nav-gap": gap,
+    "--nav-align": align,
+    "--nav-justify": justify,
+
+    "--nav-position": stack ? "absolute" : "relative",
+    "--nav-left": stack?.x ?? "auto",
+    "--nav-top": stack?.y ?? "auto",
+    "--nav-z": (stack?.z ?? 10),
+    "--nav-pointer": stack?.pointerEvents ?? "auto",
+
+    "--nav-padding-sm": "clamp(10px, 3vw, 12px) clamp(12px, 3.6vw, 16px)",
+    "--nav-gap-sm": "clamp(8px, 2.4vw, var(--nav-gap))",
   };
 
   return (
     <nav id={id} className={`nav ${className}`} style={inlineStyle}>
-      <div className="nav-brand">{brand}</div>
-
-      <div className="nav-links">
-        {links.map((l, idx) => (
-          <a key={idx} className="nav-link" href={l.href}>
-            {l.label}
-          </a>
-        ))}
-      </div>
-
-      <div className="nav-actions">
-        {action?.label ? (
-          <a className="nav-action" href={action.href || "#"}>
-            {action.label}
-          </a>
-        ) : null}
-      </div>
+      {children}
     </nav>
   );
 }

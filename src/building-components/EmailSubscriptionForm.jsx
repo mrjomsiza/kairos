@@ -1,11 +1,6 @@
 import React, { useState } from "react";
 import "./EmailSubscriptionForm.css";
 
-/**
- * EmailSubscriptionForm (stackable)
- * - onSubmit({ email })
- * - stack={{x,y,z}} to position inside Stack
- */
 export default function EmailSubscriptionForm({
   id,
   title = "Stay Updated",
@@ -30,20 +25,56 @@ export default function EmailSubscriptionForm({
   } = styles;
 
   const wrapStyle = {
-    width,
-    borderRadius: radius,
-    padding,
-    background,
-    border,
-    backdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
-    WebkitBackdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
+    "--sub-width": width,
+    "--sub-radius": radius,
+    "--sub-padding": padding,
+    "--sub-background": background,
+    "--sub-border": border,
+    "--sub-blur": blur,
 
-    // stack support
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--sub-position": stack ? "absolute" : "relative",
+    "--sub-left": stack?.x ?? "auto",
+    "--sub-top": stack?.y ?? "auto",
+    "--sub-z": stack?.z ?? "auto",
+    "--sub-pointer": stack?.pointerEvents ?? "auto",
+
+    "--sub-hoverLift": "-1px",
+    "--sub-hoverShadow": "0 10px 25px rgba(41, 182, 255, 0.14)",
+
+    "--sub-headGap": "12px",
+    "--sub-rowGap": "10px",
+
+    "--sub-titleSize": "18px",
+    "--sub-subtitleOpacity": "0.85",
+
+    "--sub-inputRadius": "14px",
+    "--sub-inputPadY": "12px",
+    "--sub-inputPadX": "12px",
+    "--sub-inputBorder": "1px solid rgba(255,255,255,0.22)",
+    "--sub-inputBg": "rgba(255,255,255,0.10)",
+    "--sub-inputColor": "#ffffff",
+    "--sub-placeholder": "rgba(255,255,255,0.7)",
+    "--sub-focusBorder": "rgba(124, 92, 255, 0.55)",
+    "--sub-focusRing": "0 0 0 3px rgba(124, 92, 255, 0.18)",
+
+    "--sub-btnPadY": "12px",
+    "--sub-btnPadX": "14px",
+    "--sub-btnRadius": "14px",
+    "--sub-btnBorder": "1px solid rgba(255,255,255,0.35)",
+    "--sub-btnWeight": 900,
+    "--sub-btnBg": "linear-gradient(110deg, #ff4fd8 0%, #7c5cff 45%, #29b6ff 100%)",
+    "--sub-btnHoverLift": "-2px",
+    "--sub-btnHoverShadow": "0 14px 30px rgba(124, 92, 255, 0.22)",
+    "--sub-btnHoverOpacity": "0.96",
+
+    "--sub-disabledOpacity": "0.7",
+    "--sub-disabledCursor": "not-allowed",
+
+    "--sub-noteSize": "12px",
+    "--sub-noteOpacity": "0.8",
+    "--sub-noteMarginTop": "10px",
+
+    "--sub-padding-sm": "clamp(12px, 3.2vw, var(--sub-padding))",
   };
 
   const submit = async (e) => {

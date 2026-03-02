@@ -1,21 +1,64 @@
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  text-decoration: none;
-  user-select: none;
+.text {
+  box-sizing: border-box;
 
-  transition: transform 220ms ease, box-shadow 220ms ease, opacity 220ms ease;
+  text-shadow:
+    0 1px 2px rgba(0,0,0,0.25),
+    0 4px 12px rgba(0,0,0,0.25);
+
+  color: var(--text-color, #ffffff);
+  font-size: var(--text-fontSize, 16px);
+  font-weight: var(--text-fontWeight, 500);
+  line-height: var(--text-lineHeight, 1.35);
+  letter-spacing: var(--text-letterSpacing, 0px);
+  text-align: var(--text-align, left);
+
+  max-width: var(--text-maxWidth, 100%);
+  margin: var(--text-margin, 0);
+  opacity: var(--text-opacity, 1);
+
+  background: var(--text-background, transparent);
+  padding: var(--text-padding, 0);
+  border-radius: var(--text-radius, 0px);
+  border: var(--text-border, 0px solid transparent);
+
+  backdrop-filter: blur(var(--text-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--text-blur, 0px));
+
+  position: var(--text-position, relative);
+  left: var(--text-left, auto);
+  top: var(--text-top, auto);
+  z-index: var(--text-z, auto);
+  width: var(--text-width, auto);
+  height: var(--text-height, auto);
+  pointer-events: var(--text-pointer, auto);
+
+  will-change: transform;
 }
 
-.btn:hover {
-  transform: translateY(-2px);
-  opacity: 0.96;
-  box-shadow: 0 14px 30px rgba(124, 92, 255, 0.28);
+/* optional subtle hover if you add className="hoverable" */
+.text.hoverable {
+  transition: transform 200ms ease;
 }
 
-.btn:active {
-  transform: translateY(0px);
-  opacity: 1;
+.text.hoverable:hover {
+  transform: translateY(-1px);
+}
+
+/* Responsive defaults */
+@media (max-width: 600px) {
+  .text {
+    font-size: var(--text-fontSize-sm, var(--text-fontSize, 16px));
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1024px) {
+  .text {
+    font-size: var(--text-fontSize-md, var(--text-fontSize, 16px));
+  }
+}
+
+@media (min-width: 1025px) {
+  .text {
+    font-size: var(--text-fontSize-lg, var(--text-fontSize, 16px));
+  }
 }

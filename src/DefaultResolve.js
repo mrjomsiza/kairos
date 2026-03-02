@@ -1,3 +1,4 @@
+// src/DefaultResolve.js
 import { DEFAULTS_BY_TYPE } from "./DefaultsByType";
 
 const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);

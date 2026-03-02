@@ -1,14 +1,9 @@
 import React from "react";
 import "./Divider.css";
 
-/**
- * Divider (stackable)
- * - horizontal line or vertical line
- * - stack={{x,y,z}} to position inside Stack
- */
 export default function Divider({
   id,
-  orientation = "horizontal", // "horizontal" | "vertical"
+  orientation = "horizontal",
   styles = {},
   className = "",
   stack,
@@ -25,19 +20,23 @@ export default function Divider({
   const isH = orientation === "horizontal";
 
   const inlineStyle = {
-    width: isH ? length : thickness,
-    height: isH ? thickness : length,
-    background: color,
-    borderRadius: radius,
-    margin,
-    boxShadow: glow,
+    "--div-thickness": thickness,
+    "--div-length": length,
+    "--div-color": color,
+    "--div-margin": margin,
+    "--div-radius": radius,
+    "--div-glow": glow,
 
-    // stack support
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    pointerEvents: "none",
+    "--div-width": isH ? length : thickness,
+    "--div-height": isH ? thickness : length,
+
+    "--div-position": stack ? "absolute" : "relative",
+    "--div-left": stack?.x ?? "auto",
+    "--div-top": stack?.y ?? "auto",
+    "--div-z": stack?.z ?? "auto",
+    "--div-pointer": "none",
+
+    "--div-length-sm": "min(100%, var(--div-length))",
   };
 
   return <div id={id} className={`divider ${className}`} style={inlineStyle} />;

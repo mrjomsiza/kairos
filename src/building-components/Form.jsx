@@ -1,12 +1,6 @@
 import React, { useState } from "react";
 import "./Form.css";
 
-/**
- * Form (stackable)
- * - fields: [{ name, label, type, placeholder, required }]
- * - onSubmit(data) -> you decide Firestore / email / webhook later
- * - stack={{x,y,z}} to position inside Stack
- */
 export default function Form({
   id,
   title = "Contact Us",
@@ -28,7 +22,7 @@ export default function Form({
     return start;
   });
 
-  const [status, setStatus] = useState("idle"); // idle | sending | sent
+  const [status, setStatus] = useState("idle");
 
   const {
     width = "100%",
@@ -40,21 +34,58 @@ export default function Form({
   } = styles;
 
   const wrapStyle = {
-    width,
-    borderRadius: radius,
-    padding,
-    background,
-    border,
+    "--form-width": width,
+    "--form-radius": radius,
+    "--form-padding": padding,
+    "--form-background": background,
+    "--form-border": border,
+    "--form-blur": blur,
 
-    backdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
-    WebkitBackdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
+    "--form-position": stack ? "absolute" : "relative",
+    "--form-left": stack?.x ?? "auto",
+    "--form-top": stack?.y ?? "auto",
+    "--form-z": stack?.z ?? "auto",
+    "--form-pointer": stack?.pointerEvents ?? "auto",
 
-    // stack support
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--form-hoverLift": "-1px",
+    "--form-hoverShadow": "0 10px 25px rgba(124, 92, 255, 0.14)",
+
+    "--form-headGap": "12px",
+    "--form-bodyGap": "12px",
+    "--form-fieldGap": "6px",
+
+    "--form-titleSize": "18px",
+    "--form-subtitleOpacity": "0.85",
+
+    "--form-labelSize": "12px",
+    "--form-labelOpacity": "0.85",
+    "--form-labelTracking": "0.04em",
+
+    "--form-inputRadius": "14px",
+    "--form-inputPadY": "12px",
+    "--form-inputPadX": "12px",
+    "--form-inputBorder": "1px solid rgba(255,255,255,0.22)",
+    "--form-inputBg": "rgba(255,255,255,0.10)",
+    "--form-inputColor": "#ffffff",
+    "--form-placeholder": "rgba(255,255,255,0.7)",
+    "--form-focusBorder": "rgba(41, 182, 255, 0.55)",
+    "--form-focusRing": "0 0 0 3px rgba(41, 182, 255, 0.18)",
+
+    "--form-submitMarginTop": "6px",
+    "--form-submitPadY": "12px",
+    "--form-submitPadX": "14px",
+    "--form-submitRadius": "14px",
+    "--form-submitBorder": "1px solid rgba(255,255,255,0.35)",
+    "--form-submitWeight": 800,
+    "--form-submitBg": "linear-gradient(110deg, #ff4fd8 0%, #7c5cff 45%, #29b6ff 100%)",
+    "--form-submitHoverLift": "-2px",
+    "--form-submitHoverShadow": "0 14px 30px rgba(124, 92, 255, 0.25)",
+    "--form-submitHoverOpacity": "0.96",
+    "--form-disabledOpacity": "0.7",
+    "--form-disabledCursor": "not-allowed",
+
+    "--form-padding-sm": "clamp(12px, 3.2vw, var(--form-padding))",
+    "--form-inputRadius-sm": "clamp(12px, 3vw, var(--form-inputRadius))",
   };
 
   const handleChange = (name, val) => {

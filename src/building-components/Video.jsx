@@ -1,15 +1,10 @@
 import React from "react";
 import "./Video.css";
 
-/**
- * Video (stackable)
- * - Supports iframe (YouTube/Vimeo) OR HTML5 <video>
- * - stack={{x,y,z,width,height}} to position inside Stack
- */
 export default function Video({
   id,
-  mode = "embed", // "embed" | "file"
-  src = "",       // embed url OR file url
+  mode = "embed",
+  src = "",
   poster = "",
   controls = true,
   autoPlay = false,
@@ -31,21 +26,26 @@ export default function Video({
   } = styles;
 
   const wrapStyle = {
-    width,
-    height,
-    borderRadius: radius,
-    border,
-    background,
-    boxShadow: shadow,
-    overflow: "hidden",
-    opacity,
+    "--video-width": width,
+    "--video-height": height,
+    "--video-radius": radius,
+    "--video-border": border,
+    "--video-background": background,
+    "--video-shadow": shadow,
+    "--video-opacity": opacity,
 
-    // stack support
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--video-position": stack ? "absolute" : "relative",
+    "--video-left": stack?.x ?? "auto",
+    "--video-top": stack?.y ?? "auto",
+    "--video-z": stack?.z ?? "auto",
+    "--video-pointer": stack?.pointerEvents ?? "auto",
+
+    "--video-hoverLift": "-1px",
+    "--video-hoverShadow": "0 10px 25px rgba(41, 182, 255, 0.16)",
+    "--video-hoverOpacity": "0.98",
+
+    "--video-height-sm": "clamp(180px, 45vw, var(--video-height))",
+    "--video-radius-sm": "clamp(12px, 3vw, var(--video-radius))",
   };
 
   return (

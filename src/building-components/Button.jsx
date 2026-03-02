@@ -1,18 +1,14 @@
 import React from "react";
 import "./Button.css";
 
-/**
- * Button (stackable)
- * - stack={{x,y,z,width,height}} to position inside Stack
- */
 export default function Button({
   id,
-  text = "Click",
+  text = "Button",
   onClick,
   href = "",
   styles = {},
   className = "",
-  stack, // ✅ optional
+  stack,
 }) {
   const {
     width = "fit-content",
@@ -29,28 +25,37 @@ export default function Button({
   } = styles;
 
   const inlineStyle = {
-    width,
-    padding,
-    borderRadius: radius,
-    fontSize,
-    fontWeight,
-    color,
-    background,
-    border,
-    boxShadow: shadow,
-    textAlign: align,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.7 : 1,
+    "--btn-width": width,
+    "--btn-padding": padding,
+    "--btn-radius": radius,
+    "--btn-fontSize": fontSize,
+    "--btn-fontWeight": fontWeight,
+    "--btn-color": color,
+    "--btn-background": background,
+    "--btn-border": border,
+    "--btn-shadow": shadow,
+    "--btn-align": align,
 
-    // ✅ stack positioning support
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    pointerEvents: disabled ? "none" : (stack?.pointerEvents ?? "auto"),
+    "--btn-cursor": disabled ? "not-allowed" : "pointer",
+    "--btn-opacity": disabled ? 0.7 : 1,
+    "--btn-pointer": disabled ? "none" : (stack?.pointerEvents ?? "auto"),
+
+    "--btn-position": stack ? "absolute" : "relative",
+    "--btn-left": stack?.x ?? "auto",
+    "--btn-top": stack?.y ?? "auto",
+    "--btn-z": stack?.z ?? "auto",
+
+    "--btn-hoverLift": "-2px",
+    "--btn-hoverOpacity": "0.96",
+    "--btn-hoverShadow": "0 14px 30px rgba(124, 92, 255, 0.28)",
+
+    "--btn-activeLift": "0px",
+    "--btn-activeOpacity": "1",
+
+    "--btn-padding-sm": "clamp(10px, 2.8vw, 12px) clamp(12px, 3.4vw, 16px)",
+    "--btn-fontSize-sm": "clamp(13px, 3.3vw, var(--btn-fontSize))",
   };
 
-  // If href provided, behave like a link
   if (href) {
     return (
       <a

@@ -1,0 +1,25 @@
+.li {
+    box-sizing: border-box;
+  
+    padding: var(--li-padding, 6px 8px);
+    margin: var(--li-margin, 0);
+  
+    background: var(--li-background, transparent);
+    border: var(--li-border, 1px solid rgba(255,255,255,0.0));
+    border-radius: var(--li-radius, 12px);
+    color: var(--li-color, inherit);
+  
+    position: var(--li-position, relative);
+    left: var(--li-left, auto);
+    top: var(--li-top, auto);
+    z-index: var(--li-z, auto);
+    pointer-events: var(--li-pointer, auto);
+  
+    transition: transform 200ms ease, background 200ms ease, border-color 200ms ease;
+  }
+  
+  .li:hover {
+    transform: translateY(var(--li-hoverLift, 0px));
+    background: var(--li-hoverBg, rgba(255,255,255,0.06));
+    border: var(--li-hoverBorder, var(--li-border, 1px solid rgba(255,255,255,0.0)));
+  }

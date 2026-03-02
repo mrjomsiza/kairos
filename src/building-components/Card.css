@@ -1,30 +1,68 @@
 .card {
-    color: #fff;
-    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  box-sizing: border-box;
+  color: #fff;
+
+  width: var(--card-width, 100%);
+  padding: var(--card-padding, 16px);
+  border-radius: var(--card-radius, 22px);
+  background: var(--card-background, rgba(0,0,0,0.16));
+  border: var(--card-border, 1px solid rgba(255,255,255,0.22));
+  box-shadow: var(--card-shadow, none);
+
+  position: var(--card-position, relative);
+  left: var(--card-left, auto);
+  top: var(--card-top, auto);
+  z-index: var(--card-z, auto);
+  pointer-events: var(--card-pointer, auto);
+
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  container-type: inline-size;
+}
+
+.card:hover {
+  transform: translateY(var(--card-hoverLift, 0px));
+  box-shadow: var(--card-hoverGlow, none);
+  border: var(--card-hoverBorder, inherit);
+}
+
+.card-head {
+  margin-bottom: var(--card-headGap, 12px);
+}
+
+.card-title {
+  margin: 0 0 6px 0;
+}
+
+.card-subtitle {
+  margin: 0;
+  opacity: var(--card-subtitleOpacity, 0.85);
+  line-height: var(--card-subtitleLineHeight, 1.35);
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-bodyGap, 10px);
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .card {
+    padding: var(--card-padding-sm, var(--card-padding, 16px));
+    border-radius: var(--card-radius-sm, var(--card-radius, 22px));
   }
-  
-  .card:hover {
-    transform: translateY(var(--hoverLift, 0px));
-    box-shadow: var(--hoverGlow, none);
-    border: var(--hoverBorder, inherit);
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .card {
+    width: var(--card-width, 100%);
   }
-  
-  .card-head {
-    margin-bottom: 12px;
+}
+
+/* Desktop */
+@media (min-width: 1025px) {
+  .card {
+    width: var(--card-width, 100%);
   }
-  
-  .card-title {
-    margin: 0 0 6px 0;
-  }
-  
-  .card-subtitle {
-    margin: 0;
-    opacity: 0.85;
-    line-height: 1.35;
-  }
-  
-  .card-body {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
+}

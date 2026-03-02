@@ -1,10 +1,58 @@
+/* Row.css */
 .row {
-    box-sizing: border-box;
-    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  box-sizing: border-box;
+
+  width: var(--row-width, 100%);
+  padding: var(--row-padding, 0px);
+  gap: var(--row-gap, 12px);
+
+  display: flex;
+  flex-direction: row;
+  align-items: var(--row-align, center);
+  justify-content: var(--row-justify, flex-start);
+  flex-wrap: var(--row-wrap, wrap);
+
+  border-radius: var(--row-radius, 0px);
+  background: var(--row-background, transparent);
+  border: var(--row-border, 1px solid rgba(255,255,255,0.0));
+
+  position: var(--row-position, relative);
+  left: var(--row-left, auto);
+  top: var(--row-top, auto);
+  z-index: var(--row-z, auto);
+  height: var(--row-height, auto);
+  pointer-events: var(--row-pointer, auto);
+
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  container-type: inline-size;
+}
+
+.row:hover {
+  transform: translateY(var(--row-hoverLift, 0px));
+  box-shadow: var(--row-hoverGlow, none);
+  border: var(--row-hoverBorder, inherit);
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .row {
+    gap: var(--row-gap-sm, var(--row-gap, 12px));
+    padding: var(--row-padding-sm, var(--row-padding, 0px));
   }
-  
-  .row:hover {
-    transform: translateY(var(--hoverLift, 0px));
-    box-shadow: var(--hoverGlow, none);
-    border: var(--hoverBorder, inherit);
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .row {
+    gap: var(--row-gap, 12px);
+    padding: var(--row-padding, 0px);
   }
+}
+
+/* Desktop */
+@media (min-width: 1025px) {
+  .row {
+    gap: var(--row-gap, 12px);
+    padding: var(--row-padding, 0px);
+  }
+}

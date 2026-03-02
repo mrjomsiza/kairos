@@ -1,0 +1,46 @@
+.profile-indicator {
+    box-sizing: border-box;
+  
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pi-gap, 8px);
+  
+    padding: var(--pi-padding, 8px 10px);
+    border-radius: var(--pi-radius, 999px);
+    background: var(--pi-background, rgba(255,255,255,0.10));
+    border: var(--pi-border, 1px solid rgba(255,255,255,0.22));
+  
+    color: var(--pi-text, #fff);
+    cursor: pointer;
+    user-select: none;
+  
+    position: var(--pi-position, relative);
+    left: var(--pi-left, auto);
+    top: var(--pi-top, auto);
+    z-index: var(--pi-z, auto);
+    pointer-events: var(--pi-pointer, auto);
+  
+    transition: transform 200ms ease, background 200ms ease, border-color 200ms ease;
+  }
+  
+  .profile-indicator:hover {
+    transform: translateY(var(--pi-hoverLift, 0px));
+    background: var(--pi-hoverBg, rgba(255,255,255,0.14));
+  }
+  
+  .pi-icon {
+    font-size: 16px;
+    line-height: 1;
+  }
+  
+  .pi-text {
+    font-weight: 900;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  
+  @media (max-width: 600px) {
+    .profile-indicator {
+      padding: var(--pi-padding-sm, var(--pi-padding, 8px 10px));
+    }
+  }

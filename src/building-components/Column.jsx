@@ -1,11 +1,7 @@
+// Column.jsx
 import React from "react";
 import "./Column.css";
 
-/**
- * Column
- * - Vertical layout container
- * - Stackable
- */
 export default function Column({
   id,
   children,
@@ -20,7 +16,7 @@ export default function Column({
     align = "stretch",
     justify = "flex-start",
 
-    background = "transparent",
+    background = "black",
     border = "1px solid rgba(255,255,255,0.0)",
     radius = "0px",
 
@@ -32,28 +28,30 @@ export default function Column({
   const finalWidth = stack?.width ?? width;
 
   const inlineStyle = {
-    width: finalWidth,
-    padding,
-    gap,
-    borderRadius: radius,
-    background,
-    border,
+    "--col-width": finalWidth,
+    "--col-padding": padding,
+    "--col-gap": gap,
 
-    display: "flex",
-    flexDirection: "column",
-    alignItems: align,
-    justifyContent: justify,
+    "--col-radius": radius,
+    "--col-background": background,
+    "--col-border": border,
 
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    height: stack?.height,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--col-align": align,
+    "--col-justify": justify,
 
-    "--hoverLift": hoverLift,
-    "--hoverGlow": hoverGlow,
-    "--hoverBorder": hoverBorder,
+    "--col-position": stack ? "absolute" : "relative",
+    "--col-left": stack?.x ?? "auto",
+    "--col-top": stack?.y ?? "auto",
+    "--col-z": stack?.z ?? "auto",
+    "--col-height": stack?.height ?? "auto",
+    "--col-pointer": stack?.pointerEvents ?? "auto",
+
+    "--col-hoverLift": hoverLift,
+    "--col-hoverGlow": hoverGlow,
+    "--col-hoverBorder": hoverBorder,
+
+    "--col-gap-sm": "clamp(10px, 2.4vw, var(--col-gap))",
+    "--col-padding-sm": "clamp(0px, 2vw, var(--col-padding))",
   };
 
   return (

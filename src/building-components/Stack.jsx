@@ -1,18 +1,12 @@
 import React from "react";
 import "./Stack.css";
 
-/**
- * Stack (stackable)
- * - Can be placed inside another Stack using `stack={{x,y,z,...}}`
- * - Children overlap when they have `stack` prop (absolute positioning)
- * - Children without `stack` render normally (flow layout inside stack)
- */
 export default function Stack({
   id,
   children,
   styles = {},
   className = "",
-  stack, // ✅ makes Stack itself positionable inside another Stack
+  stack,
 }) {
   const {
     width = "100%",
@@ -28,29 +22,29 @@ export default function Stack({
   } = styles;
 
   const inlineStyle = {
-    // ✅ base
-    width,
-    height,
-    padding,
-    margin,
-    borderRadius: radius,
-    background,
-    border,
-    boxShadow: shadow,
-    overflow,
+    "--stack-width": width,
+    "--stack-height": height,
+    "--stack-padding": padding,
+    "--stack-margin": margin,
+    "--stack-radius": radius,
+    "--stack-background": background,
+    "--stack-border": border,
+    "--stack-shadow": shadow,
+    "--stack-overflow": overflow,
+    "--stack-blur": blur,
 
-    // ✅ stacking container for children
-    position: stack ? "absolute" : "relative",
+    "--stack-position": stack ? "absolute" : "relative",
+    "--stack-left": stack?.x ?? "auto",
+    "--stack-top": stack?.y ?? "auto",
+    "--stack-z": stack?.z ?? "auto",
+    "--stack-pointer": stack?.pointerEvents ?? "auto",
 
-    // ✅ if it’s inside another Stack
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--stack-hoverLift": "-1px",
+    "--stack-hoverShadow": "0 10px 25px rgba(124, 92, 255, 0.16)",
 
-    // ✅ optional blur
-    backdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
-    WebkitBackdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
+    "--stack-height-sm": "clamp(240px, 60vw, var(--stack-height))",
+    "--stack-radius-sm": "clamp(16px, 3.5vw, var(--stack-radius))",
+    "--stack-padding-sm": "clamp(10px, 3vw, var(--stack-padding))",
   };
 
   return (
@@ -60,16 +54,16 @@ export default function Stack({
 
         const s = child.props?.stack;
 
-        // ✅ If child has stack positioning, wrap and position it
         if (s) {
           const itemStyle = {
-            position: "absolute",
-            left: s.x ?? "0px",
-            top: s.y ?? "0px",
-            zIndex: s.z ?? 1,
-            width: s.width ?? "auto",
-            height: s.height ?? "auto",
-            pointerEvents: s.pointerEvents ?? "auto",
+            "--stackitem-position": "absolute",
+            "--stackitem-left": s.x ?? "0px",
+            "--stackitem-top": s.y ?? "0px",
+            "--stackitem-z": s.z ?? 1,
+            "--stackitem-width": s.width ?? "auto",
+            "--stackitem-height": s.height ?? "auto",
+            "--stackitem-pointer": s.pointerEvents ?? "auto",
+            "--stackitem-maxWidth": "100%",
           };
 
           return (
@@ -79,7 +73,6 @@ export default function Stack({
           );
         }
 
-        // ✅ normal flow child
         return child;
       })}
     </section>

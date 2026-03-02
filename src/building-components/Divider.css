@@ -1,3 +1,38 @@
 .divider {
-    opacity: 1;
+  box-sizing: border-box;
+  opacity: 1;
+
+  width: var(--div-width, 100%);
+  height: var(--div-height, 1px);
+
+  background: var(--div-color, rgba(255,255,255,0.22));
+  border-radius: var(--div-radius, 999px);
+  margin: var(--div-margin, 12px 0);
+  box-shadow: var(--div-glow, none);
+
+  position: var(--div-position, relative);
+  left: var(--div-left, auto);
+  top: var(--div-top, auto);
+  z-index: var(--div-z, auto);
+  pointer-events: var(--div-pointer, none);
+
+  container-type: inline-size;
+}
+
+@media (max-width: 600px) {
+  .divider {
+    width: min(100%, var(--div-width, 100%));
   }
+}
+
+@media (min-width: 601px) and (max-width: 1024px) {
+  .divider {
+    width: var(--div-width, 100%);
+  }
+}
+
+@media (min-width: 1025px) {
+  .divider {
+    width: var(--div-width, 100%);
+  }
+}

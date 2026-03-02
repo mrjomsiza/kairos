@@ -1,0 +1,46 @@
+.select {
+    box-sizing: border-box;
+    width: var(--sel-width, 100%);
+  
+    position: var(--sel-position, relative);
+    left: var(--sel-left, auto);
+    top: var(--sel-top, auto);
+    z-index: var(--sel-z, auto);
+    pointer-events: var(--sel-pointer, auto);
+  
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  
+    container-type: inline-size;
+  }
+  
+  .select-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--sel-labelColor, rgba(255,255,255,0.85));
+  }
+  
+  .select-input {
+    width: 100%;
+    box-sizing: border-box;
+  
+    padding: var(--sel-padding, 12px 12px);
+    border-radius: var(--sel-radius, 14px);
+    border: var(--sel-border, 1px solid rgba(255,255,255,0.22));
+    background: var(--sel-bg, rgba(255,255,255,0.10));
+    color: var(--sel-color, #fff);
+  
+    outline: none;
+  }
+  
+  .select-input:focus {
+    border-color: var(--sel-focusBorder, rgba(41, 182, 255, 0.55));
+    box-shadow: var(--sel-focusRing, 0 0 0 3px rgba(41, 182, 255, 0.18));
+  }
+  
+  @media (max-width: 600px) {
+    .select-input {
+      padding: var(--sel-padding-sm, var(--sel-padding, 12px 12px));
+    }
+  }

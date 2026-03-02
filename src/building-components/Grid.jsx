@@ -1,12 +1,6 @@
 import React from "react";
 import "./Grid.css";
 
-/**
- * Grid
- * - Takes children and lays them out in a responsive grid.
- * - You control layout via styles (columns/gap/minItemWidth/etc).
- * - stack makes it positionable inside Stack.
- */
 export default function Grid({
   id,
   children,
@@ -15,27 +9,23 @@ export default function Grid({
   stack,
 }) {
   const {
-    columns = 3,              // number OR "auto"
+    columns = 3,
     gap = "12px",
     padding = "0px",
     width = "100%",
     align = "stretch",
 
-    // for auto layout
-    minItemWidth = "220px",   // used when columns="auto"
+    minItemWidth = "220px",
 
-    // optional "card" look for the grid container itself
     radius = "0px",
     background = "transparent",
     border = "1px solid rgba(255,255,255,0.0)",
 
-    // hover variables (defaults off)
     hoverLift = "0px",
     hoverGlow = "none",
     hoverBorder = "1px solid rgba(255,255,255,0.0)",
   } = styles;
 
-  // Compute grid-template-columns
   const template =
     columns === "auto"
       ? `repeat(auto-fit, minmax(${minItemWidth}, 1fr))`
@@ -44,30 +34,30 @@ export default function Grid({
   const finalWidth = stack?.width ?? width;
 
   const inlineStyle = {
-    width: finalWidth,
-    padding,
-    gap,
+    "--grid-width": finalWidth,
+    "--grid-padding": padding,
+    "--grid-gap": gap,
 
-    display: "grid",
-    gridTemplateColumns: template,
-    alignItems: align,
+    "--grid-template": template,
+    "--grid-align": align,
 
-    borderRadius: radius,
-    background,
-    border,
+    "--grid-radius": radius,
+    "--grid-background": background,
+    "--grid-border": border,
 
-    // stack support
-    position: stack ? "absolute" : undefined,
-    left: stack?.x,
-    top: stack?.y,
-    zIndex: stack?.z,
-    height: stack?.height,
-    pointerEvents: stack?.pointerEvents ?? "auto",
+    "--grid-position": stack ? "absolute" : "relative",
+    "--grid-left": stack?.x ?? "auto",
+    "--grid-top": stack?.y ?? "auto",
+    "--grid-z": stack?.z ?? "auto",
+    "--grid-height": stack?.height ?? "auto",
+    "--grid-pointer": stack?.pointerEvents ?? "auto",
 
-    // css vars for unique hover per component
-    "--hoverLift": hoverLift,
-    "--hoverGlow": hoverGlow,
-    "--hoverBorder": hoverBorder,
+    "--grid-hoverLift": hoverLift,
+    "--grid-hoverGlow": hoverGlow,
+    "--grid-hoverBorder": hoverBorder,
+
+    "--grid-gap-sm": "clamp(10px, 2.4vw, var(--grid-gap))",
+    "--grid-padding-sm": "clamp(0px, 2vw, var(--grid-padding))",
   };
 
   const uniqueClass = id ? `grid-${id}` : "";

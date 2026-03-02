@@ -1,0 +1,61 @@
+.div {
+    box-sizing: border-box;
+  
+    width: var(--div-width, 100%);
+    max-width: var(--div-maxWidth, 1100px);
+    padding: var(--div-padding, 0px);
+    margin: var(--div-margin, 0 auto);
+    min-height: var(--div-minHeight, auto);
+    height: var(--div-height, auto);
+  
+    background: var(--div-background, transparent);
+    border: var(--div-border, 1px solid rgba(255,255,255,0.0));
+    border-radius: var(--div-radius, 0px);
+  
+    display: var(--div-display, flex);
+  
+    /* Flex controls (only apply when display is flex/inline-flex) */
+    flex-direction: var(--div-direction, column);
+    align-items: var(--div-align, stretch);
+    justify-content: var(--div-justify, flex-start);
+    flex-wrap: var(--div-wrap, nowrap);
+    gap: var(--div-gap, 0px);
+  
+    position: var(--div-position, relative);
+    left: var(--div-left, auto);
+    top: var(--div-top, auto);
+    z-index: var(--div-z, auto);
+    pointer-events: var(--div-pointer, auto);
+  
+    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+    container-type: inline-size;
+  }
+  
+  .div:hover {
+    transform: translateY(var(--div-hoverLift, 0px));
+    box-shadow: var(--div-hoverGlow, none);
+    border: var(--div-hoverBorder, inherit);
+  }
+  
+  /* Mobile */
+  @media (max-width: 600px) {
+    .div {
+      padding: var(--div-padding-sm, var(--div-padding, 0px));
+      gap: var(--div-gap-sm, var(--div-gap, 0px));
+      max-width: 100%;
+    }
+  }
+  
+  /* Tablet */
+  @media (min-width: 601px) and (max-width: 1024px) {
+    .div {
+      max-width: min(100%, var(--div-maxWidth, 1100px));
+    }
+  }
+  
+  /* Desktop */
+  @media (min-width: 1025px) {
+    .div {
+      max-width: var(--div-maxWidth, 1100px);
+    }
+  }

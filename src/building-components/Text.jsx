@@ -1,26 +1,20 @@
 import React from "react";
 import "./Text.css";
 
-/**
- * Text
- * - Use as: <Text variant="h1" text="Hello" />
- * - variant: "h1" | "h2" | "h3" | "p" | "span"
- * - All visual styling comes from `styles` (simple + flexible).
- */
 export default function Text({
   id,
   text = "",
   variant = "p",
   styles = {},
   className = "",
-  stack,// Optional: when used inside Stack, you can pass stack={{x,y,z}}
+  stack,
 }) {
   const Tag = ["h1", "h2", "h3", "p", "span"].includes(variant) ? variant : "p";
 
   const {
     color = "#ffffff",
-    fontSize,          // optional override
-    fontWeight,        // optional override
+    fontSize,
+    fontWeight,
     lineHeight = "1.35",
     letterSpacing = "0px",
     align = "left",
@@ -28,15 +22,25 @@ export default function Text({
     margin = "0",
     opacity = 1,
 
-    // optional “glass” pill look
     background = "transparent",
     padding = "0",
     radius = "0",
     border = "0px solid transparent",
     blur = "0px",
+
+    // ✅ link behavior via styles (no new props)
+    href = "",              // if provided -> clickable link wrapper
+    target = "",            // "_blank" etc (optional)
+    rel = "",               // "noopener noreferrer" etc (optional)
+
+    linkColor = "",         // optional override on link
+    linkHoverColor = "",    // optional hover color
+    linkUnderline = "none", // "none" | "underline"
+    linkHoverUnderline = "underline",
+    linkHoverBg = "transparent",
+    linkHoverLift = "0px",
   } = styles;
 
-  // Simple default sizes per variant (can be overridden by fontSize)
   const defaultSize =
     Tag === "h1" ? "36px" :
     Tag === "h2" ? "28px" :
@@ -52,34 +56,67 @@ export default function Text({
     500;
 
   const inlineStyle = {
-    color,
-    fontSize: fontSize || defaultSize,
-    fontWeight: fontWeight || defaultWeight,
-    lineHeight,
-    letterSpacing,
-    textAlign: align,
-    maxWidth,
-    margin,
-    opacity,
+    "--text-color": color,
+    "--text-fontSize": fontSize || defaultSize,
+    "--text-fontWeight": fontWeight || defaultWeight,
+    "--text-lineHeight": lineHeight,
+    "--text-letterSpacing": letterSpacing,
+    "--text-align": align,
+    "--text-maxWidth": maxWidth,
+    "--text-margin": margin,
+    "--text-opacity": opacity,
 
-    background,
-    padding,
-    borderRadius: radius,
-    border,
+    "--text-background": background,
+    "--text-padding": padding,
+    "--text-radius": radius,
+    "--text-border": border,
+    "--text-blur": blur,
 
-    backdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
-    WebkitBackdropFilter: blur !== "0px" ? `blur(${blur})` : undefined,
+    "--text-position": stack ? "absolute" : "relative",
+    "--text-left": stack?.x ?? "auto",
+    "--text-top": stack?.y ?? "auto",
+    "--text-z": stack?.z ?? "auto",
+    "--text-width": stack?.width ?? "auto",
+    "--text-height": stack?.height ?? "auto",
+    "--text-pointer": stack?.pointerEvents ?? "auto",
+
+    "--text-fontSize-sm": "clamp(13px, 3.6vw, var(--text-fontSize))",
+    "--text-fontSize-md": "clamp(14px, 2.2vw, var(--text-fontSize))",
+    "--text-fontSize-lg": "var(--text-fontSize)",
+
+    // link vars
+    "--text-linkColor": linkColor || color,
+    "--text-linkHoverColor": linkHoverColor || (linkColor || color),
+    "--text-linkUnderline": linkUnderline,
+    "--text-linkHoverUnderline": linkHoverUnderline,
+    "--text-linkHoverBg": linkHoverBg,
+    "--text-linkHoverLift": linkHoverLift,
+    "--text-isLink": href ? 1 : 0,
   };
 
-  return (
+  const content = (
     <Tag
       id={id}
       className={`text ${className}`}
       style={inlineStyle}
-      // Pass stack through so Stack.jsx can read it if needed
       stack={stack}
     >
       {text}
     </Tag>
   );
+
+  if (href) {
+    return (
+      <a
+        className="text-link"
+        href={href}
+        target={target || undefined}
+        rel={rel || (target === "_blank" ? "noopener noreferrer" : undefined)}
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return content;
 }

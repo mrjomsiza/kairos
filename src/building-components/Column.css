@@ -1,10 +1,57 @@
+/* Column.css */
 .column {
-    box-sizing: border-box;
-    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
-  }
-  
+  box-sizing: border-box;
+
+  width: var(--col-width, 100%);
+  padding: var(--col-padding, 0px);
+  gap: var(--col-gap, 12px);
+
+  display: flex;
+  flex-direction: column;
+  align-items: var(--col-align, stretch);
+  justify-content: var(--col-justify, flex-start);
+
+  border-radius: var(--col-radius, 0px);
+  background: var(--col-background, black);
+  border: var(--col-border, 1px solid rgba(255,255,255,0.0));
+
+  position: var(--col-position, relative);
+  left: var(--col-left, auto);
+  top: var(--col-top, auto);
+  z-index: var(--col-z, auto);
+  height: var(--col-height, auto);
+  pointer-events: var(--col-pointer, auto);
+
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  container-type: inline-size;
+}
+
 .column:hover {
-    transform: translateY(var(--hoverLift, 0px));
-    box-shadow: var(--hoverGlow, none);
-    border: var(--hoverBorder, inherit);
+  transform: translateY(var(--col-hoverLift, 0px));
+  box-shadow: var(--col-hoverGlow, none);
+  border: var(--col-hoverBorder, inherit);
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .column {
+    gap: var(--col-gap-sm, var(--col-gap, 12px));
+    padding: var(--col-padding-sm, var(--col-padding, 0px));
+  }
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .column {
+    gap: var(--col-gap, 12px);
+    padding: var(--col-padding, 0px);
+  }
+}
+
+/* Desktop */
+@media (min-width: 1025px) {
+  .column {
+    gap: var(--col-gap, 12px);
+    padding: var(--col-padding, 0px);
+  }
 }

@@ -1,0 +1,92 @@
+.shop-grid {
+    box-sizing: border-box;
+  
+    width: var(--shopgrid-width, 100%);
+    padding: var(--shopgrid-padding, 0px);
+    gap: var(--shopgrid-gap, 14px);
+  
+    display: grid;
+    grid-template-columns: var(--shopgrid-template, repeat(auto-fit, minmax(240px, 1fr)));
+    align-items: var(--shopgrid-align, stretch);
+  
+    border-radius: var(--shopgrid-radius, 0px);
+    background: var(--shopgrid-background, transparent);
+    border: var(--shopgrid-border, 1px solid rgba(255,255,255,0.0));
+  
+    position: var(--shopgrid-position, relative);
+    left: var(--shopgrid-left, auto);
+    top: var(--shopgrid-top, auto);
+    z-index: var(--shopgrid-z, auto);
+    height: var(--shopgrid-height, auto);
+    pointer-events: var(--shopgrid-pointer, auto);
+  
+    transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+    container-type: inline-size;
+  }
+  
+  .shop-grid:hover {
+    transform: translateY(var(--shopgrid-hoverLift, 0px));
+    box-shadow: var(--shopgrid-hoverGlow, none);
+    border: var(--shopgrid-hoverBorder, inherit);
+  }
+  
+  /* unified empty/loading/error state */
+  .shopgrid-state {
+    grid-column: 1 / -1;
+    padding: 18px;
+    border-radius: 18px;
+    border: 1px dashed rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.05);
+  }
+  
+  .shopgrid-state-title {
+    font-weight: 900;
+    font-size: 16px;
+    color: rgba(255,255,255,0.95);
+    margin-bottom: 6px;
+  }
+  
+  .shopgrid-state-subtitle {
+    font-size: 13px;
+    opacity: 0.85;
+    line-height: 1.35;
+  }
+  
+  /* tiny debug badge (safe to remove later) */
+  .shopgrid-cart-badge {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+  
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(0,0,0,0.28);
+    color: rgba(255,255,255,0.92);
+    font-weight: 900;
+    font-size: 12px;
+  
+    pointer-events: none;
+  }
+  
+  /* Mobile */
+  @media (max-width: 600px) {
+    .shop-grid {
+      gap: var(--shopgrid-gap-sm, var(--shopgrid-gap, 14px));
+      padding: var(--shopgrid-padding-sm, var(--shopgrid-padding, 0px));
+    }
+  }
+  
+  /* Tablet */
+  @media (min-width: 601px) and (max-width: 1024px) {
+    .shop-grid {
+      gap: var(--shopgrid-gap, 14px);
+    }
+  }
+  
+  /* Desktop */
+  @media (min-width: 1025px) {
+    .shop-grid {
+      gap: var(--shopgrid-gap, 14px);
+    }
+  }

@@ -1,9 +1,65 @@
 .section {
-  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  box-sizing: border-box;
+
+  /* Layout */
+  display: flex;
+  flex-direction: var(--section-direction, column);
+  gap: var(--section-gap, 12px);
+  align-items: var(--section-align, stretch);
+  justify-content: var(--section-justify, flex-start);
+
+  /* Size */
+  width: var(--section-width, 100%);
+  min-height: var(--section-minHeight, auto);
+  height: var(--section-height, auto);
+
+  /* Visual */
+  padding: var(--section-padding, 18px);
+  background: var(--section-background, transparent);
+  border: var(--section-border, 1px solid transparent);
+  border-radius: var(--section-radius, 0px);
+
+  /* Stack positioning */
+  position: var(--section-position, relative);
+  left: var(--section-left, auto);
+  top: var(--section-top, auto);
+  z-index: var(--section-z, auto);
+  pointer-events: var(--section-pointer, auto);
+
+  /* Hover transitions */
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+
+  container-type: inline-size;
 }
 
+/* Hover */
 .section:hover {
-  transform: translateY(var(--hoverLift, 0px));
-  box-shadow: var(--hoverGlow, none);
-  border: var(--hoverBorder, inherit);
+  transform: translateY(var(--section-hoverLift, 0px));
+  box-shadow: var(--section-hoverGlow, none);
+  border: var(--section-hoverBorder, inherit);
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .section {
+    gap: var(--section-gap-sm, var(--section-gap, 12px));
+    padding: var(--section-padding-sm, var(--section-padding, 18px));
+  }
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .section {
+    gap: var(--section-gap-sm, var(--section-gap, 12px));
+  }
+}
+
+/* Desktop */
+@media (min-width: 1025px) {
+  .section {
+    gap: var(--section-gap, 12px);
+  }
 }

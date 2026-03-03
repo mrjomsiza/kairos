@@ -1,5 +1,5 @@
-import { generateWebsitePage, componentPatchModel, editPlanModel, structurePatchModel } from "./models";
-import { buildComponentTreePrompt, getEditPlanFromAIPrompt, getComponentPatchFromAIPrompt, getStructurePatchFromAIPrompt } from "./prompts";
+import { editPageModel, fullPageModel, userIntentModel } from "./models";
+import { editFullPageHtmlCssPrompt, generateFullPageHtmlCssPrompt, getUserIntentPrompt } from "./prompts";
 
 function extractJsonFromModelText(text) {
   // 1) Remove markdown fences
@@ -23,85 +23,43 @@ function extractJsonFromModelText(text) {
   }
 }
 
-export async function generateComponentTree({
-  websiteName,
-  websiteDescription,
-  userRequest,
-}) {
-  const prompt = buildComponentTreePrompt({
-    websiteName,
-    websiteDescription,
-    userRequest,
-  });
+export async function generateFullPageHtmlCssFromAI({ websiteName, websiteDescription, userRequest }) {
+  const prompt = generateFullPageHtmlCssPrompt({ websiteName, websiteDescription, userRequest });
+  const result = await fullPageModel.generateContent(prompt);
+  const text = result.response.text();
+  return extractJsonFromModelText(text);
+}
 
-  console.log("Component Tree Prompt Done.", prompt);
+export async function editFullPageHtmlCssFromAI({ userRequest, currentHtml, currentCss }) {
+  const prompt = editFullPageHtmlCssPrompt({ userRequest, currentHtml, currentCss });
+  const result = await editPageModel.generateContent(prompt);
+  const text = result.response.text();
+  return extractJsonFromModelText(text);
+}
 
-  const result = await generateWebsitePage.generateContent(prompt);
+export async function getUserIntent({ userMessage, chattingName }) {
+  const cleanMsg = (userMessage || "").toString().trim();
+  const userName = (chattingName || "There").toString().trim();
 
-  // Gemini-style responses often need .text() call
-  const text = result?.response?.text?.() ?? "";
-  console.log("AI raw text:", text);
+  const prompt = getUserIntentPrompt({ userMessage: cleanMsg, chattingName: userName });
 
-  const parsed = extractJsonFromModelText(text);
+  console.log("Intent inputs:", { cleanMsg, userName });
 
-  console.log("AI parsed keys:", parsed && typeof parsed === "object" ? Object.keys(parsed) : parsed);
-  console.log("AI page type:", parsed?.page?.type);
+  const result = await userIntentModel.generateContent(prompt);
+  const text = result.response.text();
 
-  // ✅ Validate bundle shape for your normalizer
-  if (!parsed?.page || parsed.page.type !== "Page") {
-    throw new Error("AI returned invalid structure: missing page or page.type !== 'Page'.");
+  // If you're using responseMimeType: "application/json", this should already be JSON,
+  // but keep this safe parse to avoid crashing on stray text.
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (e) {
+    console.error("getUserIntent JSON parse failed. Raw text:", text);
+    return { userIntent: "Kairos can't do that yet", friendlyResponse: "I couldn't understand that." };
   }
 
-  if (!Array.isArray(parsed?.components)) {
-    throw new Error("AI returned invalid structure: missing components array.");
-  }
-
-  console.log("Component Tree Created ✅", parsed);
-
-  // ✅ Return the bundle, not only page
-  return parsed; // { page, components }
-}
-
-
-export async function getEditPlanFromAI({ userRequest, pageContext }) {
-  
-  const prompt = getEditPlanFromAIPrompt({ userRequest, pageContext })
-
-  const result = await editPlanModel.generateContent(prompt);
-  const text = result.response.text();
-  return extractJsonFromModelText(text);
-}
-
-
-export async function getComponentPatchFromAI({
-  userRequest,
-  treeSummary,
-  targetComponents,
-}) {
-
-  const prompt = getComponentPatchFromAIPrompt({
-    userRequest,
-    treeSummary,
-    targetComponents,
-  })
-
-  const result = await componentPatchModel.generateContent(prompt);
-  const text = result.response.text();
-  return extractJsonFromModelText(text);
-}
-
-export async function getStructurePatchFromAI({
-  userRequest,
-  pageTree,
-  treeSummary,
-}) {
-  const prompt = getStructurePatchFromAIPrompt({
-    userRequest,
-    pageTree,
-    treeSummary,
-  });
-
-  const result = await structurePatchModel.generateContent(prompt);
-  const text = result.response.text();
-  return extractJsonFromModelText(text);
+  return {
+    userIntent: (parsed.userIntent || "").trim(),
+    friendlyResponse: (parsed.friendlyResponse || "").trim(),
+  };
 }

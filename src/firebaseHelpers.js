@@ -1,15 +1,6 @@
 import { collection, doc, addDoc, setDoc, serverTimestamp, writeBatch, deleteField } from "firebase/firestore";
 import { db } from "./firebase";
-import { getLatestDefaultsVersion } from "./DefaultResolve";
-import {
-  stripTreeNode,
-  validateTree,
-  cloneTree,
-  findNodeWithParent,
-  removeNodeById,
-  insertNode,
-  moveNode,
-} from "./firebaseTreeHelpers";
+import { stripTreeNode, validateTree, cloneTree, findNodeWithParent, removeNodeById, insertNode, moveNode } from "./firebaseTreeHelpers";
 
 export const createWebsite = async ({
   userId,
@@ -72,7 +63,6 @@ export const createWebsite = async ({
     return { success: false, error };
   }
 };
-
 
 export const createMessage = async ({ userId, websiteId, messageType, who, message, action }) => {
   try {
@@ -184,8 +174,6 @@ export async function saveGeneratedPage({
   return { success: true, pageId };
 }
 
-
-
 const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
 
 /**
@@ -194,90 +182,106 @@ const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
  * - Components collection stores: props/styles/stack (AI only) + defaultsVersion
  * - Defaults are merged at render-time
  */
+
 export async function saveGeneratedPageBundle({
   userId,
   websiteId,
   pageId,
   page,
-  tree,                // ✅ nested tree structure
-  components,          // ✅ flat list
-  pageDefaultsVersion, // optional: version marker for Page defaults
-  isFirstWrite = false // ✅ prevents overwriting createdAt every time
+  tree,
+  components,
+  isFirstWrite = false,
 }) {
   if (!userId || !websiteId || !pageId) {
     throw new Error("saveGeneratedPageBundle: missing userId/websiteId/pageId");
   }
 
+  const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  const safeStr = (x) => (typeof x === "string" ? x : "");
+
   const batch = writeBatch(db);
 
-  const pageRef = doc(
-    db,
-    "workspaces",
-    userId,
-    "websites",
-    websiteId,
-    "pages",
-    pageId
-  );
-
+  const pageRef = doc(db, "workspaces", userId, "websites", websiteId, "pages", pageId);
   const now = serverTimestamp();
 
-  // ✅ Page-level defaults version (optional)
-  const resolvedPageDefaultsVersion =
-    pageDefaultsVersion ||
-    page?.defaultsVersion ||
-    getLatestDefaultsVersion?.("Page") ||
-    "v1";
-
+  // Page doc (tree + metadata)
   const pagePayload = {
     pageId,
     pageName: page?.props?.name || "Home",
     description: page?.props?.description || "",
     rootId: page?.props?.rootId || "root",
-
-    // ✅ store the nested tree exactly (children structure preserved)
     tree: Array.isArray(tree) ? tree : [],
-
-    // ✅ store AI page styles only (defaults apply at render)
-    pageStyles: isObj(page?.styles) ? page.styles : {},
-
-    // optional marker
-    pageDefaultsVersion: resolvedPageDefaultsVersion,
-
     updatedAt: now,
-    ...(isFirstWrite ? { createdAt: now } : {}), // ✅ don't overwrite createdAt on regen
+    ...(isFirstWrite ? { createdAt: now } : {}),
   };
 
   batch.set(pageRef, pagePayload, { merge: true });
 
-  // ✅ Force-create required component docs so renderer always finds them
+  // Helpers for default HTML
+  const containerTypes = new Set([
+    "Page",
+    "Header",
+    "Section",
+    "Div",
+    "Row",
+    "Column",
+    "Grid",
+    "Stack",
+    "Card",
+    "Ul",
+    "Li",
+    "Footer",
+    "NavigationBar",
+  ]);
+
+  function defaultHtmlForType({ id, type }) {
+    const t = String(type || "Div");
+    const marker = `data-k-cmp="${id}"`;
+
+    if (t === "Page") return `<div ${marker} class="k-page">{{children}}</div>`;
+    if (t === "Section") return `<section ${marker} class="k-section">{{children}}</section>`;
+    if (t === "Row") return `<div ${marker} class="k-row">{{children}}</div>`;
+    if (t === "Column") return `<div ${marker} class="k-col">{{children}}</div>`;
+    if (t === "Grid") return `<div ${marker} class="k-grid">{{children}}</div>`;
+    if (t === "Stack") return `<div ${marker} class="k-stack">{{children}}</div>`;
+    if (t === "Card") return `<div ${marker} class="k-card">{{children}}</div>`;
+    if (t === "Text") return `<p ${marker} class="k-text">Text</p>`;
+    if (t === "Button") return `<a ${marker} class="k-btn" href="#">Click</a>`;
+    if (t === "Image") return `<img ${marker} class="k-img" src="" alt="" />`;
+    if (t === "Video") return `<div ${marker} class="k-video"></div>`;
+    if (t === "Form") return `<form ${marker} class="k-form" method="POST" action="/submit">{{children}}</form>`;
+    if (t === "EmailSubscriptionForm")
+      return `<form ${marker} class="k-form" method="POST" action="/submit"><input class="k-input" type="email" name="email" placeholder="Email" /><button class="k-btn" type="submit">Subscribe</button></form>`;
+
+    if (containerTypes.has(t)) return `<div ${marker} class="k-${t.toLowerCase()}">{{children}}</div>`;
+    return `<div ${marker}></div>`;
+  }
+
+  // Components list
   const safeComponents = Array.isArray(components) ? [...components] : [];
 
-  // Ensure Page component doc exists (id = pageId, type = "Page")
+  // Ensure Page wrapper exists (id = pageId, typically "home")
   if (!safeComponents.some((c) => String(c?.id) === String(pageId))) {
     safeComponents.unshift({
       id: String(pageId),
       type: "Page",
-      defaultsVersion: resolvedPageDefaultsVersion,
-      props: {},
-      styles: isObj(page?.styles) ? page.styles : {}, // mirror pageStyles if you want
+      html: `<div data-k-cmp="${String(pageId)}" class="k-page">{{children}}</div>`,
+      css: "",
     });
   }
 
-  // Ensure root component doc exists (id = rootId)
+  // Ensure root exists (id = rootId)
   const rootId = String(page?.props?.rootId || "root");
   if (!safeComponents.some((c) => String(c?.id) === rootId)) {
-    // Minimal safe default: root as Column
     safeComponents.push({
       id: rootId,
       type: "Column",
-      defaultsVersion: getLatestDefaultsVersion?.("Column") || "v1",
-      props: {},
-      styles: {},
+      html: `<div data-k-cmp="${rootId}" class="k-col">{{children}}</div>`,
+      css: "",
     });
   }
 
-  // ✅ Components: store only the fields you actually need
+  // Write component docs (prefer html/css)
   for (const c of safeComponents) {
     const id = String(c?.id || "");
     const type = String(c?.type || "");
@@ -295,22 +299,26 @@ export async function saveGeneratedPageBundle({
       id
     );
 
-    const defaultsVersion =
-      c?.defaultsVersion ||
-      getLatestDefaultsVersion?.(type) ||
-      "v1";
+    const html = safeStr(c?.html) || defaultHtmlForType({ id, type });
+    const css = safeStr(c?.css);
+
+    // Back-compat (only if present)
+    const props = isObj(c?.props) ? c.props : undefined;
+    const styles = isObj(c?.styles) ? c.styles : undefined;
+    const stack = isObj(c?.stack) ? c.stack : undefined;
 
     const compPayload = {
       id,
       type,
-      defaultsVersion,
 
-      // ✅ AI overrides only (renderer merges defaults)
-      props: isObj(c?.props) ? c.props : {},
-      styles: isObj(c?.styles) ? c.styles : {},
+      // ✅ NEW
+      html,
+      css,
 
-      // ✅ stack is optional
-      ...(isObj(c?.stack) ? { stack: c.stack } : {}),
+      // ✅ optional old fields
+      ...(props ? { props } : {}),
+      ...(styles ? { styles } : {}),
+      ...(stack ? { stack } : {}),
 
       updatedAt: now,
       ...(isFirstWrite ? { createdAt: now } : {}),
@@ -363,11 +371,20 @@ export async function applyComponentUpdates({
     );
 
     const updates = {
-      ...toDotUpdates("props", u.propsPatch),
-      ...toDotUpdates("styles", u.stylesPatch),
-      ...toDotUpdates("stack", u.stackPatch),
       updatedAt: serverTimestamp(),
     };
+    
+    // ✅ New HTML/CSS mode (direct set)
+    if (typeof u.html === "string") updates.html = u.html;
+    if (typeof u.css === "string") updates.css = u.css;
+    
+    // ✅ Old patch mode still supported
+    Object.assign(
+      updates,
+      toDotUpdates("props", u.propsPatch),
+      toDotUpdates("styles", u.stylesPatch),
+      toDotUpdates("stack", u.stackPatch)
+    );
 
     // removals
     const removeProps = Array.isArray(u.removeProps) ? u.removeProps : [];
@@ -377,6 +394,9 @@ export async function applyComponentUpdates({
     for (const k of removeProps) updates[`props.${k}`] = deleteField();
     for (const k of removeStyles) updates[`styles.${k}`] = deleteField();
     for (const k of removeStack) updates[`stack.${k}`] = deleteField();
+
+    if (u.removeHtml) updates["html"] = deleteField();
+    if (u.removeCss) updates["css"] = deleteField();
 
     batch.update(compRef, updates);
   }
@@ -430,21 +450,56 @@ export async function applyTreePatch({
     throw new Error(`applyTreePatch: unsupported op "${op}"`);
   }
 
-  // ✅ validate final tree after any op
   validateTree(finalTree);
+
+  // --- NEW helpers for html/css defaults ---
+  const isObj = (x) => x && typeof x === "object" && !Array.isArray(x);
+  const safeStr = (x) => (typeof x === "string" ? x : "");
+
+  const containerTypes = new Set([
+    "Page",
+    "Header",
+    "Section",
+    "Div",
+    "Row",
+    "Column",
+    "Grid",
+    "Stack",
+    "Card",
+    "Ul",
+    "Li",
+    "Footer",
+    "NavigationBar",
+  ]);
+
+  function defaultHtmlForType({ id, type }) {
+    const t = String(type || "Div");
+    const marker = `data-k-cmp="${id}"`;
+
+    if (t === "Page") return `<div ${marker} class="k-page">{{children}}</div>`;
+    if (t === "Section") return `<section ${marker} class="k-section">{{children}}</section>`;
+    if (t === "Row") return `<div ${marker} class="k-row">{{children}}</div>`;
+    if (t === "Column") return `<div ${marker} class="k-col">{{children}}</div>`;
+    if (t === "Grid") return `<div ${marker} class="k-grid">{{children}}</div>`;
+    if (t === "Stack") return `<div ${marker} class="k-stack">{{children}}</div>`;
+    if (t === "Card") return `<div ${marker} class="k-card">{{children}}</div>`;
+    if (t === "Text") return `<p ${marker} class="k-text">Text</p>`;
+    if (t === "Button") return `<a ${marker} class="k-btn" href="#">Click</a>`;
+    if (t === "Image") return `<img ${marker} class="k-img" src="" alt="" />`;
+    if (t === "Video") return `<div ${marker} class="k-video"></div>`;
+    if (t === "Form") return `<form ${marker} class="k-form" method="POST" action="/submit">{{children}}</form>`;
+    if (t === "EmailSubscriptionForm")
+      return `<form ${marker} class="k-form" method="POST" action="/submit"><input class="k-input" type="email" name="email" placeholder="Email" /><button class="k-btn" type="submit">Subscribe</button></form>`;
+
+    // generic container vs leaf
+    if (containerTypes.has(t)) return `<div ${marker} class="k-${t.toLowerCase()}">{{children}}</div>`;
+    return `<div ${marker}></div>`;
+  }
 
   // ✅ Write batch: update page tree + optional create/delete component docs
   const batch = writeBatch(db);
 
-  const pageRef = doc(
-    db,
-    "workspaces",
-    userId,
-    "websites",
-    websiteId,
-    "pages",
-    pageId
-  );
+  const pageRef = doc(db, "workspaces", userId, "websites", websiteId, "pages", pageId);
 
   batch.set(
     pageRef,
@@ -473,15 +528,29 @@ export async function applyTreePatch({
       id
     );
 
+    const html = safeStr(c?.html) || defaultHtmlForType({ id, type });
+    const css = safeStr(c?.css);
+
+    // Back-compat fields (optional)
+    const props = isObj(c?.props) ? c.props : undefined;
+    const styles = isObj(c?.styles) ? c.styles : undefined;
+    const stack = isObj(c?.stack) ? c.stack : undefined;
+
     batch.set(
       compRef,
       {
         id,
         type,
-        defaultsVersion: c.defaultsVersion || "v1",
-        props: isObj(c.props) ? c.props : {},
-        styles: isObj(c.styles) ? c.styles : {},
-        ...(isObj(c.stack) ? { stack: c.stack } : {}),
+
+        // ✅ NEW format
+        html,
+        css,
+
+        // ✅ Back-compat (kept only if provided)
+        ...(props ? { props } : {}),
+        ...(styles ? { styles } : {}),
+        ...(stack ? { stack } : {}),
+
         updatedAt: serverTimestamp(),
         createdAt: serverTimestamp(),
       },
@@ -511,4 +580,43 @@ export async function applyTreePatch({
 
   await batch.commit();
   return { success: true, tree: finalTree };
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+export async function savePageHtmlCss({
+  userId,
+  websiteId,
+  pageId = "home",
+  html,
+  css,
+  isFirstWrite = false,
+}) {
+  if (!userId || !websiteId || !pageId) throw new Error("savePageHtmlCss: missing ids");
+
+  const pageRef = doc(db, "workspaces", userId, "websites", websiteId, "pages", pageId);
+
+  await setDoc(
+    pageRef,
+    {
+      pageId,
+      html: typeof html === "string" ? html : "",
+      css: typeof css === "string" ? css : "",
+      updatedAt: serverTimestamp(),
+      ...(isFirstWrite ? { createdAt: serverTimestamp() } : {}),
+    },
+    { merge: true }
+  );
+
+  return { success: true };
 }

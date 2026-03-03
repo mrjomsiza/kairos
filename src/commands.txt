@@ -19,7 +19,7 @@ Run this after each work in any environment:
 **** When I am in Firebase Studio ****
 git status
 git add .
-git commit -m "Defined components for AI to use to Generate Websites and then was busy with the renderer. Commit from Firebase Studio 02.03.2026-knock-off-1."
+git commit -m "Simplified the generation of website, pure html and css only, edits edit the whole page. Commit from Firebase Studio 03.03.2026-knock-off-1."
 git push
 
 **** When I am in Codespaces ****

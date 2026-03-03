@@ -1,16 +1,6 @@
 import { getGenerativeModel, Schema } from "firebase/ai";
 import { ai } from "./firebase";
 
-
-// Schema for structured output
-const detectUserIntentShema = Schema.object({
-  properties: {
-    userIntent: Schema.string(),
-    friendlyResponse: Schema.string(),
-  },
-});
-
-
 // Schema for structured output
 const websiteSchema = Schema.object({
   properties: {
@@ -49,7 +39,6 @@ export const userIntentModel = getGenerativeModel(ai, {
   model: "gemini-2.5-flash-lite",
   generationConfig: {
     responseMimeType: "application/json",
-    responseSchema: detectUserIntentShema,
   },
 });
 
@@ -72,15 +61,6 @@ export const onePageModel = getGenerativeModel(ai, {
   },
 });
 
-export const editPageModel = getGenerativeModel(ai, {
-  model: "gemini-2.5-flash",
-  generationConfig: {
-    responseMimeType: "application/json",
-    responseSchema: editPageSchema,
-    temperature: 0.7,
-  },
-});
-
 export const editPlanModel = getGenerativeModel(ai, {
   model: "gemini-2.5-flash",
   generationConfig: {
@@ -89,7 +69,7 @@ export const editPlanModel = getGenerativeModel(ai, {
   },
 });
 
-export const componentPatchModel = getGenerativeModel(ai, {
+export const componentHtmlCssPatchModel = getGenerativeModel(ai, {
   model: "gemini-2.5-flash",
   generationConfig: {
     responseMimeType: "application/json",
@@ -105,8 +85,40 @@ export const structurePatchModel = getGenerativeModel(ai, {
   },
 });
 
+export const getHtmlCssMigrationPatchModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash",
+  generationConfig: {
+    responseMimeType: "application/json",
+    temperature: 0.7,
+  },
+});
+
+export const generateHtmlCssComponentTreeModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash",
+  generationConfig: {
+    responseMimeType: "application/json",
+    temperature: 0.7,
+  },
+});
+
 
 export const generateWebsitePage = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash",
+  generationConfig: {
+    responseMimeType: "application/json",
+    temperature: 0.7,
+  },
+});
+
+export const fullPageModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash",
+  generationConfig: {
+    responseMimeType: "application/json",
+    temperature: 0.7,
+  },
+});
+
+export const editPageModel = getGenerativeModel(ai, {
   model: "gemini-2.5-flash",
   generationConfig: {
     responseMimeType: "application/json",

@@ -42,6 +42,13 @@ export const userIntentModel = getGenerativeModel(ai, {
   },
 });
 
+export const updateWebsiteMetaModel = getGenerativeModel(ai, {
+  model: "gemini-2.5-flash-lite",
+  generationConfig: {
+    responseMimeType: "application/json",
+  },
+});
+
 // Export the model
 export const websiteMetaModel = getGenerativeModel(ai, {
   model: "gemini-2.5-flash-lite",
@@ -100,7 +107,6 @@ export const generateHtmlCssComponentTreeModel = getGenerativeModel(ai, {
     temperature: 0.7,
   },
 });
-
 
 export const generateWebsitePage = getGenerativeModel(ai, {
   model: "gemini-2.5-flash",

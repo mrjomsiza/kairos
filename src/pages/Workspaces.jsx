@@ -388,7 +388,7 @@ const Workspaces = () => {
 
         <div className="drawer-profile-section">
           <div className="credits-row">
-            <h3>{userData?.credits} Credits</h3>
+          <h3>{Number(userData?.credits || 0).toFixed(2)} Credits</h3>
             <button
               className="buy-credits-button"
               onClick={() => {

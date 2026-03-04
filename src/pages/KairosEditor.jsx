@@ -6,6 +6,7 @@ import {
   generateFullPageHtmlCssFromAI,
   editFullPageHtmlCssFromAI,
   getUserIntent,
+  updateWebsiteMeta,
 } from "../kairosFunctions";
 
 import { renderPageTree } from "../renderNode";
@@ -91,7 +92,7 @@ const KairosEditor = () => {
 
   // ✅ UPDATED: Generate whole page HTML/CSS (simple mode)
   const handleGeneratePage = useCallback(
-    async ({ auto = false } = {}) => {
+    async ({ auto = false } = {}, userIntent ) => {
       if (!userId || !websiteId) return;
 
       try {
@@ -103,6 +104,9 @@ const KairosEditor = () => {
           websiteName,
           websiteDescription: websiteSettings?.description || "",
           userRequest: websiteSettings?.description || "",
+          userId,
+          websiteId,
+          action: userIntent,
         });
 
         const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -270,7 +274,7 @@ const KairosEditor = () => {
   }, []);
 
   // ✅ UPDATED: Edit WHOLE page HTML/CSS (simple mode)
-  const handleEditWebsite = useCallback(async () => {
+  const handleEditWebsite = useCallback(async ({ userIntent }) => {
     const text = prompt?.trim();
     if (!text) return;
     if (!userId || !websiteId) return;
@@ -284,6 +288,9 @@ const KairosEditor = () => {
         userRequest: text,
         currentHtml: page.html,
         currentCss: page.css || "",
+        userId,
+        websiteId,
+        action: userIntent,
       });
 
       const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
@@ -357,29 +364,61 @@ const KairosEditor = () => {
 
       console.log("getUserIntent inputs:", { userMessage, chattingName });
 
-      const meta = await getUserIntent({userMessage, chattingName});
+      const meta = await getUserIntent({userMessage, chattingName, userId, websiteId});
       const safeMeta = typeof meta === "string" ? JSON.parse(meta) : meta;
 
       const userIntent = safeMeta.userIntent;
       const friendlyResponse = safeMeta.friendlyResponse?.trim() || "Kairos can't do that yet";
 
-      if (userIntent === "Changing website description") {
-        console.log("User is changing website description");
-        console.log(friendlyResponse);
+      if (userIntent === "Changing website meta") {
+        const updateData = await updateWebsiteMeta({currentWebsiteName: websiteName, currentWebsiteDescription: websiteSettings?.description || "", userMessage, chattingName, userId, websiteId, action: userIntent})
+        const safeUpdateData = typeof updateData === "string" ? JSON.parse(updateData) : updateData;
+        const updateFriendlyResponse = safeUpdateData.friendlyResponse?.trim() || "Done ✅ I updated your description.";
+        const newName = safeUpdateData.newWebsiteName || websiteName;
+        const newDescription = safeUpdateData.newWebsiteDescription || websiteSettings?.description;
+
+        await setDoc(
+          doc(db, "workspaces", userId, "websites", websiteId, "websiteSettings", "general"),
+          {
+            name: newName,
+            description: newDescription,
+            updateAt: serverTimestamp(),
+          }
+        );
+
+        await createMessage({
+          userId,
+          websiteId,
+          messageType: "Edit",
+          who: "Kairos",
+          message: updateFriendlyResponse,
+          action: "Edit",
+        });
+
         clearInput();
         return;
-      } else if (userIntent === "Changing website name") {
-        console.log("User is changing the website name");
-        console.log(friendlyResponse);
-        clearInput();
-        return;
-      } else if (userIntent === "Regenerate Page Again") {
-        handleGeneratePage({ auto: false });
+      } 
+      
+      else if (userIntent === "Regenerate Page Again") {
+        handleGeneratePage({ auto: false, userIntent });
         console.log("userIntent: ", userIntent);
-      } else if (userIntent === "Editing website") {
-        await handleEditWebsite();
+      } 
+      
+      else if (userIntent === "Editing website") {
+        await handleEditWebsite({ userIntent });
         return;
       }
+
+      else (
+        await createMessage({
+          userId,
+          websiteId,
+          messageType: "Edit",
+          who: "Kairos",
+          message: "Sorry, Kairos can't do that yet.",
+          action: "Edit",
+        })
+      )
 
       console.log("Intent:", userIntent);
       console.log(friendlyResponse);
@@ -389,7 +428,7 @@ const KairosEditor = () => {
     } finally {
       setGenerating(false);
     }
-  }, [prompt, userId, websiteId, userData?.name, handleEditWebsite, handleGeneratePage]);
+  }, [prompt, userId, websiteId, userData?.name, websiteName, websiteSettings?.description, handleEditWebsite, handleGeneratePage]);
 
   return (
     <main className="editor-root">
@@ -557,13 +596,15 @@ const KairosEditor = () => {
           {page ? (
               renderPageTree(page, { iframeRef: previewIframeRef })
           ) : (
-            <p>{generating ? (
+            <>
+            {generating ? (
               <div className="render-placeholder">
                 <div className="render-placeholder-title">Generating your {websiteName}…</div>
                 <div className="render-placeholder-subtitle">You will be up and running soon...</div>
               </div>
             ) 
-              : "No page yet."}</p>
+              : <p>No page yet</p>}
+            </>
           )}
         </div>
       </section>

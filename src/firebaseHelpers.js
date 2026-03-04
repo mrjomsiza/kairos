@@ -1,4 +1,4 @@
-import { collection, doc, addDoc, setDoc, serverTimestamp, writeBatch, deleteField } from "firebase/firestore";
+import { collection, doc, addDoc, setDoc, serverTimestamp, writeBatch, deleteField, updateDoc, increment } from "firebase/firestore";
 import { db } from "./firebase";
 import { stripTreeNode, validateTree, cloneTree, findNodeWithParent, removeNodeById, insertNode, moveNode } from "./firebaseTreeHelpers";
 
@@ -619,4 +619,48 @@ export async function savePageHtmlCss({
   );
 
   return { success: true };
+}
+
+
+export async function creditsDeduction({
+  userId,
+  websiteId,
+  userMessage,
+  model = "",
+  action = "AI_CALL",
+  inputTokens = 0,
+  outputTokens = 0,
+  totalTokens = 0,
+}) {
+  if (!userId) throw new Error("creditsDeduction: missing userId");
+  if (!websiteId) throw new Error("creditsDeduction: missing websiteId");
+
+  const inTok = Number(inputTokens || 0);
+  const outTok = Number(outputTokens || 0);
+  const totTok = Number(totalTokens || (inTok + outTok));
+
+  // ✅ exact decimal credits (no rounding)
+  const creditsUsed = totTok / 1000;
+
+  // 1) Deduct user credits (users collection outside workspaces)
+  const userRef = doc(db, "users", userId);
+  await updateDoc(userRef, {
+    credits: increment(-creditsUsed),
+    updatedAt: serverTimestamp(),
+  });
+
+  // 2) Log usage under the website
+  const usageColRef = collection(db, "workspaces", userId, "websites", websiteId, "aiUsage");
+  const usageRef = await addDoc(usageColRef, {
+    userMessage: userMessage,
+    model: model,
+    action: action,
+    inputTokens: inTok,
+    outputTokens: outTok,
+    totalTokens: totTok,
+    creditsUsed,
+    createdAt: serverTimestamp(),
+  });
+
+  return { success: true, creditsUsed, usageId: usageRef.id };
 }

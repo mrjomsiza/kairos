@@ -1,5 +1,6 @@
-import { editPageModel, fullPageModel, userIntentModel } from "./models";
-import { editFullPageHtmlCssPrompt, generateFullPageHtmlCssPrompt, getUserIntentPrompt } from "./prompts";
+import { getGeminiTokenUsage } from "./ai-usageFunctions";
+import { editPageModel, fullPageModel, updateWebsiteMetaModel, userIntentModel } from "./models";
+import { editFullPageHtmlCssPrompt, generateFullPageHtmlCssPrompt, getUserIntentPrompt, updateWebsiteMetaPrompt } from "./prompts";
 
 function extractJsonFromModelText(text) {
   // 1) Remove markdown fences
@@ -23,21 +24,23 @@ function extractJsonFromModelText(text) {
   }
 }
 
-export async function generateFullPageHtmlCssFromAI({ websiteName, websiteDescription, userRequest }) {
+export async function generateFullPageHtmlCssFromAI({ websiteName, websiteDescription, userRequest, userId, websiteId, action = "Generating a full Page." }) {
   const prompt = generateFullPageHtmlCssPrompt({ websiteName, websiteDescription, userRequest });
   const result = await fullPageModel.generateContent(prompt);
+  await getGeminiTokenUsage({result, model: "gemini-2.5-flash", userId, websiteId, userMessage: userRequest, action});
   const text = result.response.text();
   return extractJsonFromModelText(text);
 }
 
-export async function editFullPageHtmlCssFromAI({ userRequest, currentHtml, currentCss }) {
+export async function editFullPageHtmlCssFromAI({ userRequest, currentHtml, currentCss, userId, websiteId, action = "Editing the page." }) {
   const prompt = editFullPageHtmlCssPrompt({ userRequest, currentHtml, currentCss });
   const result = await editPageModel.generateContent(prompt);
+  await getGeminiTokenUsage({result, model: "gemini-2.5-flash", userId, websiteId, userMessage: userRequest, action});
   const text = result.response.text();
   return extractJsonFromModelText(text);
 }
 
-export async function getUserIntent({ userMessage, chattingName }) {
+export async function getUserIntent({ userMessage, chattingName, userId, websiteId }) {
   const cleanMsg = (userMessage || "").toString().trim();
   const userName = (chattingName || "There").toString().trim();
 
@@ -46,6 +49,7 @@ export async function getUserIntent({ userMessage, chattingName }) {
   console.log("Intent inputs:", { cleanMsg, userName });
 
   const result = await userIntentModel.generateContent(prompt);
+  await getGeminiTokenUsage({result, model: "gemini-2.5-flash-lite", userId, websiteId, userMessage, action: "Checking user intetion."});
   const text = result.response.text();
 
   // If you're using responseMimeType: "application/json", this should already be JSON,
@@ -58,8 +62,40 @@ export async function getUserIntent({ userMessage, chattingName }) {
     return { userIntent: "Kairos can't do that yet", friendlyResponse: "I couldn't understand that." };
   }
 
+  const est = Number(parsed.estimatedTokens);
+
   return {
     userIntent: (parsed.userIntent || "").trim(),
+    friendlyResponse: (parsed.friendlyResponse || "").trim(),
+    estimatedTokens: Number.isFinite(est) && est >= 0 ? est : 0,
+  };
+}
+
+export async function updateWebsiteMeta({ currentWebsiteName, currentWebsiteDescription, userMessage, chattingName, userId, websiteId, action }) {
+  const cleanMsg = (userMessage || "").toString().trim();
+  const userName = (chattingName || "There").toString().trim();
+
+  const prompt = updateWebsiteMetaPrompt({ currentWebsiteName, currentWebsiteDescription, userRequest: cleanMsg, chattingName: userName });
+
+  const result = await updateWebsiteMetaModel.generateContent(prompt);
+  await getGeminiTokenUsage({ result, model: "gemini-2.5-flash-lite", userId, websiteId, userMessage: cleanMsg, action });
+  const text = result.response.text();
+
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (e) {
+    console.error("updateWebsiteMeta JSON parse failed. Raw text:", text);
+    return {
+      newWebsiteName: "",
+      newWebsiteDescription: "",
+      friendlyResponse: "I couldn't understand that.",
+    };
+  }
+
+  return {
+    newWebsiteName: (parsed.websiteName || "").trim(),
+    newWebsiteDescription: (parsed.websiteDescription || "").trim(),
     friendlyResponse: (parsed.friendlyResponse || "").trim(),
   };
 }

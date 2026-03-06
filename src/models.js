@@ -43,18 +43,18 @@ export const userIntentModel = getGenerativeModel(ai, {
 });
 
 export const updateWebsiteMetaModel = getGenerativeModel(ai, {
-  model: "gemini-2.5-flash-lite",
+  model: "gemini-2.5-flash",
   generationConfig: {
     responseMimeType: "application/json",
+    temperature: 0.7,
   },
 });
 
 // Export the model
-export const websiteMetaModel = getGenerativeModel(ai, {
+export const createWebsiteInfoModel = getGenerativeModel(ai, {
   model: "gemini-2.5-flash-lite",
   generationConfig: {
     responseMimeType: "application/json",
-    responseSchema: websiteSchema,
   },
 });
 

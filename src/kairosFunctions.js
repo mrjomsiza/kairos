@@ -1,6 +1,6 @@
 import { getGeminiTokenUsage } from "./ai-usageFunctions";
-import { editPageModel, fullPageModel, updateWebsiteMetaModel, userIntentModel } from "./models";
-import { editFullPageHtmlCssPrompt, generateFullPageHtmlCssPrompt, getUserIntentPrompt, updateWebsiteMetaPrompt } from "./prompts";
+import { createWebsiteInfoModel, editPageModel, fullPageModel, updateWebsiteMetaModel, userIntentModel } from "./models";
+import { createWebsiteInfoPrompt, editFullPageHtmlCssPrompt, generateFullPageHtmlCssPrompt, getUserIntentPrompt, updateWebsiteMetaPrompt, getEditPlanPrompt } from "./prompts";
 
 function extractJsonFromModelText(text) {
   // 1) Remove markdown fences
@@ -66,7 +66,6 @@ export async function getUserIntent({ userMessage, chattingName, userId, website
 
   return {
     userIntent: (parsed.userIntent || "").trim(),
-    friendlyResponse: (parsed.friendlyResponse || "").trim(),
     estimatedTokens: Number.isFinite(est) && est >= 0 ? est : 0,
   };
 }
@@ -76,10 +75,10 @@ export async function updateWebsiteMeta({ currentWebsiteName, currentWebsiteDesc
   const userName = (chattingName || "There").toString().trim();
 
   const prompt = updateWebsiteMetaPrompt({ currentWebsiteName, currentWebsiteDescription, userRequest: cleanMsg, chattingName: userName });
-
   const result = await updateWebsiteMetaModel.generateContent(prompt);
   await getGeminiTokenUsage({ result, model: "gemini-2.5-flash-lite", userId, websiteId, userMessage: cleanMsg, action });
   const text = result.response.text();
+  console.log(text);
 
   let parsed;
   try {
@@ -94,8 +93,65 @@ export async function updateWebsiteMeta({ currentWebsiteName, currentWebsiteDesc
   }
 
   return {
-    newWebsiteName: (parsed.websiteName || "").trim(),
-    newWebsiteDescription: (parsed.websiteDescription || "").trim(),
+    newWebsiteName: (parsed.newWebsiteName || "").trim(),
+    newWebsiteDescription: (parsed.newWebsiteDescription || "").trim(),
     friendlyResponse: (parsed.friendlyResponse || "").trim(),
+  };
+}
+
+
+export async function createWebsiteInfo(websiteDesc, chattingName = "") {
+  const safeName = (chattingName || "There").trim();
+
+  const prompt = createWebsiteInfoPrompt({ userRequest: websiteDesc, chattingName: safeName });
+
+  const result = await createWebsiteInfoModel.generateContent(prompt);
+
+  const text = result.response.text();
+  const parsed = JSON.parse(text);
+
+  return {
+    websiteName: (parsed.websiteName || "").trim(),
+    websiteDescription: (parsed.websiteDescription || "").trim(),
+    friendlyResponse: (parsed.friendlyResponse || "").trim(),
+    userAction: (parsed.userAction || "").trim(),
+    kairosAction: (parsed.kairosAction || "").trim(),
+    result,
+  };
+}
+
+
+
+export async function getEditPlanFromAI({ userMessage, pageSummary, selectorList, userId, websiteId }) {
+  const prompt = getEditPlanPrompt({
+    userMessage,
+    pageSummary,
+    selectorList,
+  });
+
+  const result = await userIntentModel.generateContent(prompt);
+
+  await getGeminiTokenUsage({ result, model: "gemini-2.5-flash-lite", userId, websiteId, userMessage: userMessage, action: "Checking type of edit." });
+
+  const text = result.response.text();
+
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (e) {
+    console.error("getEditPlanFromAI JSON parse failed. Raw text:", text);
+    return {
+      editType: "Unknown",
+      targetSelectors: [],
+      parentSelector: "",
+      position: "",
+    };
+  }
+
+  return {
+    editType: (parsed.editType || "unknown").trim(),
+    targetSelectors: Array.isArray(parsed.targetSelectors) ? parsed.targetSelectors : [],
+    parentSelector: (parsed.parentSelector || "").trim(),
+    position: (parsed.position || "").trim(),
   };
 }

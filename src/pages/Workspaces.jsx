@@ -9,8 +9,9 @@ import React from "react";
 import { db, auth } from "../firebase";
 import { signOut } from "firebase/auth";
 import BuyCredits from "./BuyCredits";
-import { generateWebsiteInfo } from "../websiteGenerator";
 import { createWebsite } from '../firebaseHelpers';
+import { createWebsiteInfo } from '../kairosFunctions';
+import { getGeminiTokenUsage } from '../ai-usageFunctions';
 
 const Workspaces = () => {
   const { currentUser } = useAuth(); // use standard 'user' from AuthContext
@@ -28,6 +29,11 @@ const Workspaces = () => {
   const textareaRef = useRef(null);
   const [userSettings, setUserSettings] = useState(null);
   const [working, setWorking] = useState();
+  const [showCreditsModal, setShowCreditsModal] = useState(false);
+  
+  // example values – replace with your real logic values
+  // const [estimatedTokens, setEstimatedTokens] = useState(0);
+  const estimatedCredits = 25; // optional if you have it
 
   const handleInput = () => {
     const textarea = textareaRef.current;
@@ -67,54 +73,51 @@ const Workspaces = () => {
   };
 
   const handleSend = async () => {
-    console.clear();
   
-    setWorking(true);
-  
-    try {
-      const meta = await generateWebsiteInfo(websiteDesc);
-  
-      console.log("[handleSend] ✅ meta returned:", meta);
-  
-      // If meta is a string, parse it
-      const safeMeta = typeof meta === "string" ? JSON.parse(meta) : meta;
-      const websiteName = safeMeta.websiteName;
-      const websiteDescription = safeMeta.websiteDescription;
-      const friendlyResponse = safeMeta.friendlyResponse?.trim() || `Hey — I have set up a website called "${meta.websiteName}". I’ll set it up now and we can edit it together.`;
-      const userAction = safeMeta.userAction;
-      const kairosAction = safeMeta.kairosAction;
-      const messageType = "Setup";
-      console.log(userId);
-      console.log(websiteName);
-      console.log(websiteDescription);
-      console.log(friendlyResponse);
-      console.log(websiteDesc);
-  
-      // Store in state (example)
-      const createdWebsite = await createWebsite({
-        userId,
-        websiteName,
-        websiteDescription,
-        friendlyResponse,
-        websiteDesc,
-        messageType,
-        userAction,
-        kairosAction
-      });
-      
-      if (createdWebsite.success) {
-        const websiteId = createdWebsite.newWebsiteId;
-        setWorking(false);
-        setWebsiteDesc("");
-        navigate(`/kairos/${websiteId}`)
+    if (userData?.credits > 25) {
+      setWorking(true);
+      try {
+        const meta = await createWebsiteInfo({websiteDesc, chattingName: userData?.name, });
+        const result = meta?.result;
+        // If meta is a string, parse it
+        const safeMeta = typeof meta === "string" ? JSON.parse(meta) : meta;
+        const websiteName = safeMeta.websiteName;
+        const websiteDescription = safeMeta.websiteDescription;
+        const friendlyResponse = safeMeta.friendlyResponse?.trim() || `Hey — I have set up a website called "${meta.websiteName}". I’ll set it up now and we can edit it together.`;
+        const userAction = safeMeta.userAction;
+        const kairosAction = safeMeta.kairosAction;
+        const messageType = "Setup";
+
+        console.log(result);
+    
+        // Store in state (example)
+        const createdWebsite = await createWebsite({
+          userId,
+          websiteName,
+          websiteDescription,
+          friendlyResponse,
+          websiteDesc,
+          messageType,
+          userAction,
+          kairosAction
+        });
+        
+        if (createdWebsite.success) {
+          const websiteId = createdWebsite.newWebsiteId;
+          await getGeminiTokenUsage({ result, model: "gemini-2.5-flash-lite", userId, websiteId, userMessage: websiteDesc, action: "Initial Website Website Name Generation." });
+          setWorking(false);
+          setWebsiteDesc("");
+          console.log("Website created: ", websiteId);
+          // navigate(`/kairos/${websiteId}`)
+        }
+      } catch (error) {
+        console.error("[handleSend] ❌ AI ERROR (raw):", error);
+      } finally {
+        console.log("[handleSend] done");
       }
-  
-      console.log("[handleSend] ✅ state set");
-      console.log(working);
-    } catch (error) {
-      console.error("[handleSend] ❌ AI ERROR (raw):", error);
-    } finally {
-      console.log("[handleSend] done");
+    } else {
+      setShowCreditsModal(true);
+      setWorking(false);
     }
   };
 
@@ -388,7 +391,7 @@ const Workspaces = () => {
 
         <div className="drawer-profile-section">
           <div className="credits-row">
-          <h3>{Number(userData?.credits || 0).toFixed(2)} Credits</h3>
+          <h3><span className="gradient-text-credits">{Number(userData?.credits || 0).toFixed(2)}</span> Credits</h3>
             <button
               className="buy-credits-button"
               onClick={() => {
@@ -425,6 +428,67 @@ const Workspaces = () => {
           onClose={() => setProfileOpen(false)}
         />
       }
+
+      {showCreditsModal && (
+        <div className="kairos-modal-overlay" role="dialog" aria-modal="true">
+          <div className="kairos-modal">
+            <div className="kairos-modal-header">
+              <h3 className="kairos-modal-title">Not enough credits</h3>
+
+              <button
+                className="kairos-modal-close"
+                onClick={() => setShowCreditsModal(false)}
+                aria-label="Close"
+                type="button"
+              >
+                <FaTimesCircle />
+              </button>
+            </div>
+
+            <div className="kairos-modal-body">
+              <p className="kairos-modal-text">
+                You don’t have enough credits to complete this action.
+              </p>
+
+              <div className="kairos-modal-metrics">
+                {/* Optional: only show if you have estimatedCredits */}
+                {estimatedCredits !== null && estimatedCredits !== undefined && (
+                  <div className="kairos-metric">
+                    <span className="kairos-metric-label">Estimated credits</span>
+                    <span className="kairos-metric-value">{Number(estimatedCredits || 0).toLocaleString()}</span>
+                  </div>
+                )}
+
+                {/* Optional: show user's current credits if you want */}
+                {userData?.credits !== null && userData?.credits !== undefined && (
+                  <div className="kairos-metric">
+                    <span className="kairos-metric-label">Your credits</span>
+                    <span className="kairos-metric-value">{Number(userData?.credits || 0).toLocaleString()}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="kairos-modal-footer">
+              <button
+                className="kairos-btn ghost"
+                type="button"
+                onClick={() => setShowCreditsModal(false)}
+              >
+                Close
+              </button>
+
+              <button
+                className="kairos-btn primary"
+                type="button"
+                onClick={() => navigate("/buy-credits")}  // ✅ change route to your real page
+              >
+                Buy credits
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 };

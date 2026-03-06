@@ -59,13 +59,10 @@ export const AuthProvider = ({ children }) => {
           };
 
           await setDoc(userRef, newUserData);
-          console.log("✅ Firestore user document created");
 
           // ✅ ADDED: set context immediately for brand new users
           setUserData(newUserData);
         } else {
-          console.log("ℹ️ Firestore user document already exists");
-
           // ✅ ADDED: store existing doc in context for app pages to use
           setUserData({ id: userSnap.id, ...userSnap.data() });
         }
@@ -87,9 +84,6 @@ export const AuthProvider = ({ children }) => {
           };
 
           await setDoc(workspaceRef, workspaceData);
-          console.log("✅ Workspace document created");
-        } else {
-          console.log("ℹ️ Workspace document already exists");
         }
       } catch (error) {
         console.error("❌ Error creating/checking workspace document:", error);
@@ -168,14 +162,11 @@ export const AuthProvider = ({ children }) => {
           };
 
           await setDoc(settingsRef, defaultSettings);
-          console.log("✅ Default settings created");
 
           // ✅ ADDED: store defaults as latestSettings for redirects and context
           latestSettings = defaultSettings;
           setUserSettings(defaultSettings);
         } else {
-          console.log("ℹ️ Settings document already exists");
-
           // ✅ ADDED: store existing settings in context
           latestSettings = settingsSnap.data();
           setUserSettings({ id: settingsSnap.id, ...settingsSnap.data() });
@@ -277,9 +268,9 @@ export const AuthProvider = ({ children }) => {
 
     if(upgradePlanStatus) {
       localStorage.removeItem("upgrade_pending_plan")
-    } else {
-      console.log("Local pending planKey not cleared.")
     }
+
+    
 
     if (planStatus === "unselected") {
       navigate("/choose-plan", { replace: true });

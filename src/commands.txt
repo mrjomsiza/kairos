@@ -19,7 +19,7 @@ Run this after each work in any environment:
 **** When I am in Firebase Studio ****
 git status
 git add .
-git commit -m "Added logic for calculating and deducting credits from user credits and logic for changing name and description.. Commit from Firebase Studio 03.03.2026-knock-off-1."
+git commit -m "Added a logic for AI to select class from list and return class and refined the prompt such that it returns properly. Commit from Firebase Studio 03.03.2026-knock-off-1."
 git push
 
 **** When I am in Codespaces ****

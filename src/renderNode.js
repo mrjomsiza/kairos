@@ -35,7 +35,7 @@ export function renderPageTree(pageDoc, _unused, options = {}) {
       ref={iframeRef}
       title={title}
       style={{ width: "100%", height: "100%", border: "0" }}
-      sandbox="allow-same-origin allow-forms"
+      sandbox="allow-same-origin allow-scripts allow-forms"
       srcDoc={fullHtml}
     />
   );

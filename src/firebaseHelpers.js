@@ -81,7 +81,7 @@ export const createMessage = async ({ userId, websiteId, messageType, who, messa
       collection(db, "workspaces", userId, "websites", websiteId, "messages"),
       payload
     );
-    console.log("Message created:", ref.sender, ref.id);
+    console.log("Message created:", ref.id);
     return { success: true, messageId: ref.id };
   } catch (error) {
     console.log("Message Create", error);

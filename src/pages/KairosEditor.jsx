@@ -434,7 +434,7 @@ const KairosEditor = () => {
       userId,
       websiteId,
       html,
-    });console.log("EDIT PLAN:", componentsToEdit);
+    });
 
     const editContext = buildEditContextFromPlan({
       page,

@@ -4,7 +4,6 @@
 // HTML helpers
 // ------------------------
 export function parseHtmlString(html) {
-  console.log("Executing 'parseHtmlString'");
   const parser = new DOMParser();
   // Wrap in a container so partial HTML (body-only) still parses safely
   const doc = parser.parseFromString(`<div id="__wrap__">${html || ""}</div>`, "text/html");
@@ -14,7 +13,6 @@ export function parseHtmlString(html) {
 
 // Extract all unique class tokens from HTML
 export function extractAllClassNames(html) {
-  console.log("Executing 'extractAllClassNames'");
   const { wrap } = parseHtmlString(html);
   const set = new Set();
 
@@ -31,7 +29,6 @@ export function extractAllClassNames(html) {
 
 // Return the FIRST matching element outerHTML for a selector
 export function extractHtmlBySelector(html, selector) {
-  console.log("Executing 'extractHtmBySelector'");
   if (!selector || typeof selector !== "string") return "";
 
   const { wrap } = parseHtmlString(html);
@@ -48,7 +45,6 @@ export function extractHtmlBySelector(html, selector) {
 
 // Return ALL matching elements outerHTML for a selector
 export function extractAllHtmlBySelector(html, selector) {
-  console.log("Executing 'extractAllHtmlBySelector'");
   if (!selector || typeof selector !== "string") return [];
 
   const { wrap } = parseHtmlString(html);
@@ -73,7 +69,6 @@ function normalizeHtmlSelector(selector) {
 }
 
 function getElementBySelector(html, selector) {
-  console.log("Executing 'getElementBySelector'");
   const { wrap } = parseHtmlString(html);
   if (!wrap) return null;
 
@@ -85,7 +80,6 @@ function getElementBySelector(html, selector) {
 
 // Return the matched element's parent outerHTML
 export function extractParentHtmlBySelector(html, selector) {
-  console.log("Executing 'extractParentHtmlBySelector'");
   const el = getElementBySelector(html, selector);
   if (!el) return "";
 
@@ -100,7 +94,6 @@ export function extractParentHtmlBySelector(html, selector) {
 
 // Return all direct children outerHTML of the matched element
 export function extractChildrenHtmlBySelector(html, selector) {
-  console.log("Executing 'extractChildrenHtmlBySelector'");
   const el = getElementBySelector(html, selector);
   if (!el) return [];
 
@@ -109,7 +102,6 @@ export function extractChildrenHtmlBySelector(html, selector) {
 
 // Return all direct siblings outerHTML of the matched element (excluding itself)
 export function extractSiblingsHtmlBySelector(html, selector) {
-  console.log("Executing 'extractSiblingsHtmlBySelector'");
   const el = getElementBySelector(html, selector);
   if (!el || !el.parentElement) return [];
 
@@ -120,7 +112,6 @@ export function extractSiblingsHtmlBySelector(html, selector) {
 
 // Return a compact context object for the matched selector
 export function extractHtmlContextBySelector(html, selector) {
-  console.log("Executing 'extractHtmlContextBySelector'");
   const el = getElementBySelector(html, selector);
   if (!el) {
     return {
@@ -158,7 +149,6 @@ export function extractHtmlContextBySelector(html, selector) {
 
 // Finds the matching closing brace index for a block starting at openBraceIndex ("{")
 function findMatchingBrace(css, openBraceIndex) {
-  console.log("Executing 'findMatchingBrace'");
   let depth = 0;
   for (let i = openBraceIndex; i < css.length; i++) {
     const ch = css[i];
@@ -174,7 +164,6 @@ function findMatchingBrace(css, openBraceIndex) {
 // Extract normal rules "SELECTOR { ... }" from a CSS string
 // - selectorQuery can be "k-hero1", ".k-hero1", ".k-hero1-hd1", ".k-hero1 .cta", ":root", "body", ".page"
 export function extractCssBlocksForSelector(css, selectorQuery) {
-  console.log("Executing 'extractCssBlocksForSelector'");
   if (!css || !selectorQuery) return "";
 
   let selector = selectorQuery.trim();
@@ -221,7 +210,6 @@ export function extractCssBlocksForSelector(css, selectorQuery) {
 
 // Extract selector blocks inside a chunk of css (no @media wrapping)
 function extractCssBlocksInChunk(cssChunk, selector) {
-  console.log("Executing 'extractCssBlocksInChunk'");
   const out = [];
   const css = cssChunk || "";
 
@@ -241,21 +229,6 @@ function extractCssBlocksInChunk(cssChunk, selector) {
       .map((s) => s.replace(/\s+/g, " ").trim())
       .filter(Boolean);
 
-    // ✅ Match exact selector OR selector ending with the target
-    // Examples:
-    // target: ".k-hero1"
-    // matches:
-    //   ".k-hero1"
-    //   ".page .k-hero1"
-    //   ".page .k-hero1:hover"
-    //
-    // target: ".k-hero1-hd1"
-    // matches:
-    //   ".page .k-hero1-hd1"
-    //
-    // target: ":root"
-    // matches:
-    //   ":root"
     const matches = selectorList.some((s) => {
       // direct match
       if (s === normalizedTarget) return true;
@@ -314,7 +287,6 @@ function extractCssBlocksInChunk(cssChunk, selector) {
 // ------------------------
 
 function getElementCssSelectors(el) {
-  console.log("Executing 'getElementCssSelectors'");
   if (!el) return [];
 
   const selectors = [];
@@ -332,7 +304,6 @@ function getElementCssSelectors(el) {
 }
 
 function contextFindMatchingBrace(str, openIndex) {
-  console.log("Executing 'findMatchingBrace'");
   if (!str || str[openIndex] !== "{") return -1;
 
   let depth = 0;
@@ -348,7 +319,6 @@ function contextFindMatchingBrace(str, openIndex) {
 
 // Recursively extract matching CSS blocks, including inside @media, @supports, @layer, etc.
 function extractCssBlocksRecursive(cssChunk, selector) {
-  console.log("Executing 'extractCssBlocksRecursive'");
   const out = [];
   const css = cssChunk || "";
   const normalizedTarget = (selector || "").replace(/\s+/g, " ").trim();
@@ -434,7 +404,6 @@ function extractCssBlocksRecursive(cssChunk, selector) {
 }
 
 function dedupeCssBlocks(blocks) {
-  console.log("Executing 'dedupeCssBlocks'");
   return Array.from(
     new Set(
       (blocks || [])
@@ -446,7 +415,6 @@ function dedupeCssBlocks(blocks) {
 }
 
 function extractCssForElement(css, el) {
-  console.log("Executing 'extractCssForElement'");
   if (!el) return "";
 
   const selectors = getElementCssSelectors(el);
@@ -467,7 +435,6 @@ function extractCssForElement(css, el) {
 }
 
 function getElementBySelectorForCss(html, selector) {
-  console.log("Executing 'getElementBySelectorForCss'");
   if (!selector || typeof selector !== "string") return null;
 
   const { wrap } = parseHtmlString(html);
@@ -483,14 +450,12 @@ function getElementBySelectorForCss(html, selector) {
 
 // Return CSS for the matched element itself
 export function extractComponentCssBySelector(html, css, selector) {
-  console.log("Executing 'extractComponentCssBySelector'");
   const el = getElementBySelectorForCss(html, selector);
   return extractCssForElement(css, el);
 }
 
 // Return CSS for the matched element's parent
 export function extractParentCssBySelector(html, css, selector) {
-  console.log("Executing 'extractParentCssBySelector'");
   const el = getElementBySelectorForCss(html, selector);
   if (!el || !el.parentElement || el.parentElement.id === "__wrap__") return "";
 
@@ -499,7 +464,6 @@ export function extractParentCssBySelector(html, css, selector) {
 
 // Return CSS for all direct children of the matched element
 export function extractChildrenCssBySelector(html, css, selector) {
-  console.log("Executing 'extractChildrenCssBySelector'");
   const el = getElementBySelectorForCss(html, selector);
   if (!el) return [];
 
@@ -511,7 +475,6 @@ export function extractChildrenCssBySelector(html, css, selector) {
 
 // Return CSS for all direct siblings of the matched element
 export function extractSiblingsCssBySelector(html, css, selector) {
-  console.log("Executing 'extractSiblingsCssBySelector'");
   const el = getElementBySelectorForCss(html, selector);
   if (!el || !el.parentElement) return [];
 
@@ -525,7 +488,6 @@ export function extractSiblingsCssBySelector(html, css, selector) {
 
 // Return grouped CSS context for the matched element, parent, children, and siblings
 export function extractCssContextBySelector(html, css, selector) {
-  console.log("Executing 'extractCssContextBySelector'");
   return {
     componentCss: extractComponentCssBySelector(html, css, selector),
     parentCss: extractParentCssBySelector(html, css, selector),
@@ -538,7 +500,6 @@ export function extractCssContextBySelector(html, css, selector) {
 // NEW: Global CSS extractor
 // ------------------------
 export function extractCssGlobalBlocks(css) {
-  console.log("Executing 'extractCssGlobalBlocks'");
   if (!css || typeof css !== "string") return "";
 
   const globalSelectors = [":root", "html", "body", ".page"];

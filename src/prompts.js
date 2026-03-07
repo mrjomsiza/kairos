@@ -97,9 +97,9 @@ User's name is "${chattingName}"
   `.trim();
 }
 
-export function getEditPlanPrompt({ userMessage, pageSummary, selectorList }) {
+export function getComponentsToEditFromAIPrompt({ userMessage, pageSummary, selectorList }) {
   return `
-${getEditPlanPromptContract}
+${getComponentsToEditFromAIPromptContract}
 
 You are Kairos, a website builder.
 
@@ -150,23 +150,22 @@ Return JSON only.
 
 
 
-const getEditPlanPromptContract = `
+const getComponentsToEditFromAIPromptContract = `
 Return VALID JSON ONLY:
 {
   "editType": "styleEdit | contentEdit | moveComponent | addComponent | removeComponent | globalStyleEdit | Unknown",
   "targetSelectors": [],
-  "parentSelector": "",
   "position": "",
 }
 
 Rules:
 - editType must be exactly one of:
   styleEdit, contentEdit, moveComponent, addComponent, removeComponent, globalStyleEdit, Unknown
-- targetSelectors must be an array of selectors/classes from the provided selector list
-- parentSelector is only for addComponent or moveComponent when a parent/target container is needed
+- targetSelectors must be an array of selectors/classes taken from the html page.
 - position is only for moveComponent or addComponent if the user mentions before, after, inside, top, bottom, left, right, above, below
 - If the request is unclear, return editType="Unknown"
 - Use the smallest number of targetSelectors needed
+- Use the given html structure to determine the exact components as describe.
 `;
 
 

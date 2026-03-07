@@ -1,6 +1,6 @@
 import { getGeminiTokenUsage } from "./ai-usageFunctions";
 import { createWebsiteInfoModel, editPageModel, fullPageModel, updateWebsiteMetaModel, userIntentModel } from "./models";
-import { createWebsiteInfoPrompt, editFullPageHtmlCssPrompt, generateFullPageHtmlCssPrompt, getUserIntentPrompt, updateWebsiteMetaPrompt, getEditPlanPrompt } from "./prompts";
+import { createWebsiteInfoPrompt, editFullPageHtmlCssPrompt, generateFullPageHtmlCssPrompt, getUserIntentPrompt, updateWebsiteMetaPrompt, getComponentsToEditFromAIPrompt } from "./prompts";
 
 function extractJsonFromModelText(text) {
   // 1) Remove markdown fences
@@ -122,11 +122,12 @@ export async function createWebsiteInfo(websiteDesc, chattingName = "") {
 
 
 
-export async function getEditPlanFromAI({ userMessage, pageSummary, selectorList, userId, websiteId }) {
-  const prompt = getEditPlanPrompt({
+export async function getComponentsToEditFromAI({ userMessage, pageSummary, selectorList, userId, websiteId, html }) {
+  const prompt = getComponentsToEditFromAIPrompt({
     userMessage,
     pageSummary,
     selectorList,
+    html,
   });
 
   const result = await userIntentModel.generateContent(prompt);
@@ -143,15 +144,13 @@ export async function getEditPlanFromAI({ userMessage, pageSummary, selectorList
     return {
       editType: "Unknown",
       targetSelectors: [],
-      parentSelector: "",
       position: "",
     };
   }
 
   return {
-    editType: (parsed.editType || "unknown").trim(),
+    editType: (parsed.editType || "Unknown").trim(),
     targetSelectors: Array.isArray(parsed.targetSelectors) ? parsed.targetSelectors : [],
-    parentSelector: (parsed.parentSelector || "").trim(),
     position: (parsed.position || "").trim(),
   };
 }

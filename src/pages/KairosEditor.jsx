@@ -7,7 +7,7 @@ import {
   generateFullPageHtmlCssFromAI,
   // editFullPageHtmlCssFromAI,
   getUserIntent,
-  getEditPlanFromAI,
+  getComponentsToEditFromAI,
   updateWebsiteMeta,
 } from "../kairosFunctions";
 
@@ -425,18 +425,20 @@ const KairosEditor = () => {
     // Determine the type of edit
     const selectorList = extractAllClassNames(page.html || "");
     const pageSummary = page?.pageSummary || "";
+    const html = page?.html || "";
 
-    const plan = await getEditPlanFromAI({
+    const componentsToEdit = await getComponentsToEditFromAI({
       userMessage: text,
       pageSummary,
       selectorList,
       userId,
       websiteId,
-    });console.log("EDIT PLAN:", plan);
+      html,
+    });console.log("EDIT PLAN:", componentsToEdit);
 
     const editContext = buildEditContextFromPlan({
       page,
-      plan,
+      plan: componentsToEdit,
     });console.log("EDIT CONTEXT:", editContext);
 
     clearInput();

@@ -145,8 +145,7 @@ export function extractHtmlContextBySelector(html, selector) {
     : [];
 
   return {
-    selector,
-    html: el.outerHTML,
+    componentHtml: el.outerHTML,
     parentHtml: parent,
     childrenHtml: children,
     siblingsHtml: siblings,
@@ -564,32 +563,24 @@ export function buildEditContextFromPlan({ page, plan }) {
 
   const globalCss = extractCssGlobalBlocks(css);
 
-  const targetHtmlBlocks = (plan?.targetSelectors || [])
+  const htmlContext = (plan?.targetSelectors || [])
   .map((selector) => ({
     selector,
-    html: extractHtmlBySelector(html, selector),
+    html: extractHtmlContextBySelector(html, selector),
   })).filter((block) => block.html);
 
-  const targetCssBlocks = (plan?.targetSelectors || [])
+  const cssContext = (plan?.targetSelectors || [])
     .map((selector) => ({
       selector,
-      css: extractCssBlocksForSelector(css, selector),
+      css: extractCssContextBySelector(html, css, selector),
     })).filter((block) => block.css);
-
-  const parentSelector = plan?.parentSelector || "";
-
-  const parentHtml = parentSelector ? extractHtmlBySelector(html, parentSelector) : "";
-  const parentCss = parentSelector ? extractCssBlocksForSelector(css, parentSelector) : "";
 
   return {
     editType: plan?.editType || "Unknown",
     pageSummary,
     globalCss,
-    targetHtmlBlocks,
-    targetCssBlocks,
-    parentSelector,
-    parentHtml,
-    parentCss,
+    htmlContext,
+    cssContext,
     position: plan?.position || "",
   };
 }

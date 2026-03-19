@@ -87,7 +87,7 @@ export function createWebsiteInfoPrompt({ userRequest, chattingName }) {
 Return JSON with exactly these keys:
 - websiteName (short, brandable) and always use spaces if combining names.
 - websiteDescription (one sentence)
-- friendlyResponse (1 sentence, friendly tone, what you have will do.)
+- friendlyResponse (1 sentence, friendly tone, what you have will do. Always refer to user by their name given by User's name)
 - userAction (a short phrased summarizing what the user's action or request was, please use phrases like "You asked for or requested a...")
 - kairosAction (a short phrase with details of what AI promp returned from the api call, and plese include a summarized version of what was returned, please use a simple phrase of 4-5 words, please don't use phrases like AI create..., use Kairos did ...)
 - Never use Kairos as part of the name.

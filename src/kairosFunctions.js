@@ -100,10 +100,10 @@ export async function updateWebsiteMeta({ currentWebsiteName, currentWebsiteDesc
 }
 
 
-export async function createWebsiteInfo(websiteDesc, chattingName = "") {
+export async function createWebsiteInfo({ userRequest, chattingName = "" }) {
   const safeName = (chattingName || "There").trim();
 
-  const prompt = createWebsiteInfoPrompt({ userRequest: websiteDesc, chattingName: safeName });
+  const prompt = createWebsiteInfoPrompt({ userRequest, chattingName: safeName });
 
   const result = await createWebsiteInfoModel.generateContent(prompt);
 

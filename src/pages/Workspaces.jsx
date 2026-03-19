@@ -12,6 +12,7 @@ import BuyCredits from "./BuyCredits";
 import { createWebsite } from '../firebaseHelpers';
 import { createWebsiteInfo } from '../kairosFunctions';
 import { getGeminiTokenUsage } from '../ai-usageFunctions';
+import { createProjectFileStructure } from '../websiteSturctureFunctions';
 
 const Workspaces = () => {
   const { currentUser } = useAuth(); // use standard 'user' from AuthContext
@@ -30,6 +31,7 @@ const Workspaces = () => {
   const [userSettings, setUserSettings] = useState(null);
   const [working, setWorking] = useState();
   const [showCreditsModal, setShowCreditsModal] = useState(false);
+  const [fileStructure, setFileStructure] = useState(null);
   
   // example values – replace with your real logic values
   // const [estimatedTokens, setEstimatedTokens] = useState(0);
@@ -77,7 +79,7 @@ const Workspaces = () => {
     if (userData?.credits > 25) {
       setWorking(true);
       try {
-        const meta = await createWebsiteInfo({websiteDesc, chattingName: userData?.name, });
+        const meta = await createWebsiteInfo({ userRequest: websiteDesc, chattingName: userData?.name });
         const result = meta?.result;
         // If meta is a string, parse it
         const safeMeta = typeof meta === "string" ? JSON.parse(meta) : meta;
@@ -105,10 +107,13 @@ const Workspaces = () => {
         if (createdWebsite.success) {
           const websiteId = createdWebsite.newWebsiteId;
           await getGeminiTokenUsage({ result, model: "gemini-2.5-flash-lite", userId, websiteId, userMessage: websiteDesc, action: "Initial Website Website Name Generation." });
+          const structureResults = await createProjectFileStructure({ websiteId, userId });
+          setFileStructure(structureResults);
+          console.log("Website File Structure:\n", structureResults, fileStructure);
           setWorking(false);
           setWebsiteDesc("");
           console.log("Website created: ", websiteId);
-          // navigate(`/kairos/${websiteId}`)
+          navigate(`/kairos/${websiteId}`)
         }
       } catch (error) {
         console.error("[handleSend] ❌ AI ERROR (raw):", error);

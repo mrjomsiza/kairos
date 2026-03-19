@@ -59,13 +59,13 @@ const Pricing = () => {
         // ✅ Paid plan: go to checkout
         navigate(`/checkout?plan=${encodeURIComponent(planKey)}`, { replace: true });
       } catch (err) {
-        console.error("Failed to set pending plan:", err);
+        console.error("Failed to set pending plan:", err, busyPlanKey);
         alert(err?.message || "Could not update your plan. Please try again.");
       } finally {
         setBusyPlanKey("");
       }
     },
-    [currentUser, settingsRef, navigate]
+    [currentUser, settingsRef, busyPlanKey, navigate]
   );
 
   // ✅ Updated Plans (USD) — includes Emails + Forms/Submissions + PAYG overages messaging

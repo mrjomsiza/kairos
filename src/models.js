@@ -1,16 +1,5 @@
-import { getGenerativeModel, Schema } from "firebase/ai";
+import { getGenerativeModel } from "firebase/ai";
 import { ai } from "./firebase";
-
-// Schema for structured output
-const websiteSchema = Schema.object({
-  properties: {
-    websiteName: Schema.string(),
-    websiteDescription: Schema.string(),
-    friendlyResponse: Schema.string(),
-    userAction: Schema.string(),
-    kairosAction: Schema.string(),
-  },
-});
 
 // JSON schema for a simple 1-page website
 export const onePageSchema = {

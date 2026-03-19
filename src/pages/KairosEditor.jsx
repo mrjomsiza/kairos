@@ -11,7 +11,7 @@ import {
   updateWebsiteMeta,
 } from "../kairosFunctions";
 
-import { renderPageTree } from "../renderNode";
+import { CodeProjectPreview } from "../codeRenderer";
 
 // (kept imports to avoid breaking, even if unused now)
 import {
@@ -50,90 +50,6 @@ const KairosEditor = () => {
   const [latestUserData, setLatestUserData] = useState(userData);
   const [classNames, setClassNames] = useState([]);
   const [selectedSelector, setSelectedSelector] = useState(""); // store like ".hero"
-
-  const noWebsitePlaceholder = {
-    html: `
-  <div class="no-website-placeholder">
-    <div class="no-website-card">
-      <div class="no-website-badge">Preview unavailable</div>
-      <h2>No website to view</h2>
-      <p>
-        This website has not been generated yet. The user may not have enough
-        credits to create or preview a website at the moment.
-      </p>
-  
-      <div class="no-website-glow"></div>
-      <div class="no-website-dots">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-    </div>
-  </div>
-  `,
-    css: `
-  .no-website-placeholder {
-    width: 100%;
-    min-height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 40px 20px;
-    background:
-      radial-gradient(circle at top left, rgba(124, 92, 255, 0.18), transparent 35%),
-      radial-gradient(circle at bottom right, rgba(41, 182, 255, 0.16), transparent 35%),
-      linear-gradient(135deg, #0f172a 0%, #111827 45%, #1f2937 100%);
-  }
-  
-  .no-website-card {
-    max-width: 560px;
-    padding: 36px 28px;
-    border-radius: 24px;
-    text-align: center;
-    color: #f8fafc;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(255,255,255,0.12);
-    backdrop-filter: blur(14px);
-    animation: floatCard 4.5s ease-in-out infinite;
-  }
-  
-  .no-website-card h2 {
-    margin-bottom: 12px;
-    font-size: 32px;
-    font-weight: 800;
-  }
-  
-  .no-website-card p {
-    color: #cbd5e1;
-    line-height: 1.7;
-  }
-  
-  .no-website-dots {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 24px;
-  }
-  
-  .no-website-dots span {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: linear-gradient(135deg,#7c5cff,#29b6ff);
-    animation: bounceDots 1.5s infinite ease-in-out;
-  }
-  
-  @keyframes floatCard {
-    0%,100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
-  }
-  
-  @keyframes bounceDots {
-    0%,80%,100% { transform: translateY(0); opacity:0.7; }
-    40% { transform: translateY(-8px); opacity:1; }
-  }
-  `
-  };
   // example values – replace with your real logic values
   const [estimatedTokens, setEstimatedTokens] = useState(0);
   const [estimatedCredits, setEstimatedCredits] = useState(0); // optional if you have it
@@ -143,8 +59,8 @@ const KairosEditor = () => {
   const mobileTextareaRef = useRef(null);
 
   const chatScrollRef = useRef(null);
-  const autoGenOnceRef = useRef(false);
-
+  // const autoGenOnceRef = useRef(false);
+  const iframeRef = useRef(null);
   // Page state (NOW: whole-page html/css)
   const [page, setPage] = useState(null);
 
@@ -256,66 +172,66 @@ const KairosEditor = () => {
     [userId, websiteId, websiteName, websiteSettings?.description]
   );
 
-  const maybeAutoGenerate = useCallback(
-    ({ exists }) => {
-      const isEmpty = !exists;
-      if (!autoGenOnceRef.current && isEmpty) {
-        autoGenOnceRef.current = true;
-        handleGeneratePage({ auto: true });
-        return;
-      }
-    },
-    [handleGeneratePage]
-  );
+  // const maybeAutoGenerate = useCallback(
+  //   ({ exists }) => {
+  //     const isEmpty = !exists;
+  //     if (!autoGenOnceRef.current && isEmpty) {
+  //       autoGenOnceRef.current = true;
+  //       handleGeneratePage({ auto: true });
+  //       return;
+  //     }
+  //   },
+  //   [handleGeneratePage]
+  // );
 
   // Listen for /pages/home existence (auto-generate if missing)
-  useEffect(() => {
-    if (!userId || !websiteId) return;
+  // useEffect(() => {
+  //   if (!userId || !websiteId) return;
 
-    const pageRef = doc(db, "workspaces", userId, "websites", websiteId, "pages", "home");
-    if (latestUserData?.credits > 15) {
-      const unsub = onSnapshot(
-        pageRef,
-        (snap) => {
-          if (!snap.exists()) {
-            maybeAutoGenerate({ exists: false });
-            return;
-          }
+  //   const pageRef = doc(db, "workspaces", userId, "websites", websiteId, "pages", "home");
+  //   if (latestUserData?.credits > 15) {
+  //     const unsub = onSnapshot(
+  //       pageRef,
+  //       (snap) => {
+  //         if (!snap.exists()) {
+  //           maybeAutoGenerate({ exists: false });
+  //           return;
+  //         }
 
-          const data = snap.data() || {};
+  //         const data = snap.data() || {};
 
-          // ✅ Simple mode: page doc holds html/css directly
-          setPage({
-            id: "home",
-            html: data.html || "",
-            css: data.css || "",
-          });
-        },
-        (err) => console.error("pages/home listener error:", err)
-      );
-      return () => unsub();
-    }
-    else {
-      setShowCreditsModal(true);
-      const unsub = onSnapshot(
-        pageRef,
-        (snap) => {
-          const data = snap.data() || {};
+  //         // ✅ Simple mode: page doc holds html/css directly
+  //         setPage({
+  //           id: "home",
+  //           html: data.html || "",
+  //           css: data.css || "",
+  //         });
+  //       },
+  //       (err) => console.error("pages/home listener error:", err)
+  //     );
+  //     return () => unsub();
+  //   }
+  //   else {
+  //     setShowCreditsModal(true);
+  //     const unsub = onSnapshot(
+  //       pageRef,
+  //       (snap) => {
+  //         const data = snap.data() || {};
 
-          // ✅ Simple mode: page doc holds html/css directly
-          setPage({
-            id: "home",
-            html: data.html || noWebsitePlaceholder.html,
-            css: data.css || noWebsitePlaceholder.css,
-            pageSummary: "",
-            updatedAt: serverTimestamp(),
-          });
-        },
-        (err) => console.error("pages/home listener error:", err)
-      );
-      return () => unsub();
-    }
-  }, [userId, websiteId, latestUserData?.credits, maybeAutoGenerate, noWebsitePlaceholder.html, noWebsitePlaceholder.css]);
+  //         // ✅ Simple mode: page doc holds html/css directly
+  //         setPage({
+  //           id: "home",
+  //           html: data.html || "",
+  //           css: data.css || "",
+  //           pageSummary: "",
+  //           updatedAt: serverTimestamp(),
+  //         });
+  //       },
+  //       (err) => console.error("pages/home listener error:", err)
+  //     );
+  //     return () => unsub();
+  //   }
+  // }, [userId, websiteId, latestUserData?.credits, maybeAutoGenerate]);
 
   // Close drawers on desktop resize
   useEffect(() => {
@@ -835,18 +751,29 @@ const KairosEditor = () => {
       {/* CENTER: Renderer */}
       <section className="editor-center">
         <div className="renderer-shell">
-          {page ? (
-              renderPageTree(page, { iframeRef: previewIframeRef })
-          ) : (
-            <>
-            {generating ? (
-              <div className="render-placeholder">
-                <div className="render-placeholder-title">Generating your {websiteName}…</div>
-                <div className="render-placeholder-subtitle">You will be up and running soon...</div>
+          {generating ? (
+            <div className="render-placeholder">
+              <div className="render-placeholder-title">
+                Generating your {websiteName}…
               </div>
-            ) 
-              : <p>No page yet</p>}
-            </>
+              <div className="render-placeholder-subtitle">
+                You will be up and running soon...
+              </div>
+            </div>
+          ) : websiteId ? (
+            <CodeProjectPreview
+              userId={userId}
+              websiteId={websiteId}
+              iframeRef={iframeRef}
+              title="Kairos Preview"
+            />
+          ) : (
+            <div className="render-placeholder">
+              <div className="render-placeholder-title">No website yet</div>
+              <div className="render-placeholder-subtitle">
+                Create a website to see the preview here.
+              </div>
+            </div>
           )}
         </div>
       </section>
